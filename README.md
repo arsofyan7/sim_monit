@@ -52,6 +52,7 @@
 <p align="center">
   <img src="./docs/docker-stats.png" alt="Docker Stats SIM_MONIT - 10.54MiB RAM & 0.00% CPU" width="100%" />
 </p>
+
 - 📈 **Smart Metrics Retention & Auto-Aggregator**:
   - **Raw Metrics** (`metrics_raw`): Data interval detik, retention 7 hari (auto-purge otomatis via background worker).
   - **Hourly Metrics** (`metrics_hourly`): Agregasi per 1 jam, retention 90 hari.
