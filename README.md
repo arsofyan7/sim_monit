@@ -12,7 +12,11 @@
 
 <p align="center">
   <b>Aplikasi monitoring server, website, API, dan database yang ultra-ringan, cepat, dan agentless.</b><br>
-  Dibangun dengan arsitektur <i>Single Multi-Stage Container</i>: Backend Go bertenaga tinggi + Embedded SQLite (WAL) + Frontend Vue 3 Dark Slate Dashboard yang memanjakan mata.
+  Dibangun dengan arsitektur <i>Single Multi-Stage Container</i>: Backend Go bertenaga tinggi + Embedded SQLite (WAL) + Frontend Vue 3 Midnight Observatory Dashboard.
+</p>
+
+<p align="center">
+  <img src="./docs/dashboard-preview.png" alt="SIM_MONIT Midnight Observatory Dashboard Preview" width="100%" />
 </p>
 
 ---
@@ -43,7 +47,11 @@
 - 💾 **Embedded SQLite + Zero Overhead**:
   - Menggunakan driver murni Go (`modernc.org/sqlite`) tanpa ketergantungan CGO.
   - Dioptimasi dengan `PRAGMA journal_mode=WAL;` dan `PRAGMA busy_timeout=5000;` agar pembacaan dan penulisan concurrent berjalan mulus tanpa lock.
-  - Konsumsi memori sangat minim (**< 256 MB RAM**).
+  - Konsumsi memori sangat minim (**~10.5 MiB RAM** pada container aktif, limit `256 MiB`).
+
+<p align="center">
+  <img src="./docs/docker-stats.png" alt="Docker Stats SIM_MONIT - 10.54MiB RAM & 0.00% CPU" width="100%" />
+</p>
 - 📈 **Smart Metrics Retention & Auto-Aggregator**:
   - **Raw Metrics** (`metrics_raw`): Data interval detik, retention 7 hari (auto-purge otomatis via background worker).
   - **Hourly Metrics** (`metrics_hourly`): Agregasi per 1 jam, retention 90 hari.

@@ -31,3 +31,9 @@ yarn-error.log*
 *.swo
 .DS_Store
 Thumbs.db
+
+# Local Planning / Notes
+01_user_flow_dan_breakdown_halaman.txt
+02_detil_halaman_monitoring.txt
+03_tech_stack_dan_arsitektur.txt
+04_docker_dan_deployment_setup.txt
