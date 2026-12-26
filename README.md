@@ -1,4 +1,4 @@
-# ⚡ SIM_MONIT — Server & Service Monitoring Engine
+# ⚡ SIM_MONIT — Infrastructure & Service Observability
 
 <p align="center">
   <img src="https://img.shields.io/badge/Go-1.22+-00ADD8?style=for-the-badge&logo=go&logoColor=white" alt="Go" />
@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <b>Aplikasi monitoring server, website, API, dan database yang ultra-ringan, cepat, dan agentless.</b><br>
-  Dibangun dengan arsitektur <i>Single Multi-Stage Container</i>: Backend Go bertenaga tinggi + Embedded SQLite (WAL) + Frontend Vue 3 Midnight Observatory Dashboard.
+  <b>Ultra-lightweight, fast, and agentless server, website, API, and database monitoring engine.</b><br>
+  Built with a <i>Single Multi-Stage Container</i> architecture: high-performance Go backend + embedded SQLite (WAL) + Vue 3 Midnight Observatory dashboard.
 </p>
 
 <p align="center">
@@ -21,72 +21,71 @@
 
 ---
 
-## 📑 Daftar Isi
+## 📑 Table of Contents
 
-- [✨ Fitur Utama](#-fitur-utama)
-- [🏗️ Arsitektur Sistem](#️-arsitektur-sistem)
-- [📂 Struktur Direktori](#-struktur-direktori)
+- [✨ Key Features](#-key-features)
+- [🏗️ System Architecture](#️-system-architecture)
+- [📂 Project Structure](#-project-structure)
 - [⚙️ Environment Variables](#️-environment-variables)
-- [🚀 Cara Menjalankan — Non-Docker (Local Dev & Build)](#-cara-menjalankan--non-docker)
-  - [Opsi A: Mode Development (Hot-Reload)](#opsi-a-mode-development-hot-reload-rekomendasi-dev)
-  - [Opsi B: Mode Standalone Single Binary (Production Local)](#opsi-b-mode-standalone-single-binary)
-- [🐳 Cara Menjalankan — Docker](#-cara-menjalankan--docker)
-  - [Opsi 1: Docker Compose dengan Traefik (Production VPS)](#opsi-1-docker-compose-dengan-traefik-production-vps)
-  - [Opsi 2: Docker Standalone (Direct Port Binding)](#opsi-2-docker-standalone-direct-port-binding)
+- [🚀 Getting Started — Non-Docker](#-getting-started--non-docker)
+  - [Option A: Development Mode (Hot-Reload)](#option-a-development-mode-hot-reload)
+  - [Option B: Standalone Single Binary](#option-b-standalone-single-binary)
+- [🐳 Getting Started — Docker](#-getting-started--docker)
+  - [Option 1: Docker Compose with Traefik (Production VPS)](#option-1-docker-compose-with-traefik-production-vps)
+  - [Option 2: Docker Standalone (Direct Port Binding)](#option-2-docker-standalone-direct-port-binding)
 - [📡 API Reference](#-api-reference)
 - [🔧 Troubleshooting & Tips](#-troubleshooting--tips)
 
 ---
 
-## ✨ Fitur Utama
+## ✨ Key Features
 
 - 🕵️ **100% Agentless Monitoring**:
-  - **Linux Server via SSH**: Monitoring CPU %, RAM %, Disk usage %, Bandwidth, dan load average tanpa perlu install agent pihak ketiga di server target.
-  - **Website & REST API**: HTTP/HTTPS latency breakdown presisi (DNS Lookup, TCP Connect, TLS Handshake, TTFB, Content Download) dan status code checking.
-  - **Database & TCP Service**: Pengecekan port live (PostgreSQL, MySQL, Redis, SSH, Custom port).
+  - **Linux Server via SSH**: Collects CPU %, RAM %, Disk usage %, network speed, and response latency without installing any third-party agent on target servers.
+  - **Website & REST API**: Precise HTTP/HTTPS latency breakdown (DNS Lookup, TCP Connect, TLS Handshake, TTFB, Content Download) and expected status code verification.
+  - **Database & TCP Service**: Live socket port probing (PostgreSQL, MySQL, Redis, SSH, and custom ports).
 - 💾 **Embedded SQLite + Zero Overhead**:
-  - Menggunakan driver murni Go (`modernc.org/sqlite`) tanpa ketergantungan CGO.
-  - Dioptimasi dengan `PRAGMA journal_mode=WAL;` dan `PRAGMA busy_timeout=5000;` agar pembacaan dan penulisan concurrent berjalan mulus tanpa lock.
-  - Konsumsi memori sangat minim (**~10.5 MiB RAM** pada container aktif, limit `256 MiB`).
+  - Pure-Go SQLite driver (`modernc.org/sqlite`) with zero CGO dependencies.
+  - Tuned with `PRAGMA journal_mode=WAL;` and `PRAGMA busy_timeout=5000;` for smooth concurrent reads and writes.
+  - Minimal memory footprint (**~10.5 MiB RAM** on an active container with a `256 MiB` limit).
 
 <p align="center">
   <img src="./docs/docker-stats.png" alt="Docker Stats SIM_MONIT - 10.54MiB RAM & 0.00% CPU" width="100%" />
 </p>
 
 - 📈 **Smart Metrics Retention & Auto-Aggregator**:
-  - **Raw Metrics** (`metrics_raw`): Data interval detik, retention 7 hari (auto-purge otomatis via background worker).
-  - **Hourly Metrics** (`metrics_hourly`): Agregasi per 1 jam, retention 90 hari.
-  - **Daily Metrics** (`metrics_daily`): Agregasi harian untuk analisa tren jangka panjang (YTD / All-time).
-- 🖥️ **Sleek Cyber Dark UI**:
-  - Antarmuka modern dengan Tailwind CSS Slate theme & Lucide icons.
-  - Real-time heartbeat pulse indicator (Hijau = UP, Kuning = Warning, Merah = Critical/Down).
-  - Grafik interaktif ApexCharts dengan kurva bezier halus, multi-layer stacked area, dan mode toggle.
-  - Filter rentang waktu cepat: `1H`, `24H`, `7D`, `MTD`, `YTD`, serta custom date range picker.
+  - **Raw Metrics** (`metrics_raw`): Second-level polling data, 7-day retention (auto-purged by background worker).
+  - **Hourly Metrics** (`metrics_hourly`): 1-hour rollup aggregations, 90-day retention.
+  - **Daily Metrics** (`metrics_daily`): Daily aggregations for long-term trend analysis (YTD / Custom ranges).
+- 🖥️ **Midnight Observatory UI**:
+  - Clean, enterprise dark observability interface built with Tailwind CSS & Lucide icons (with optional light mode toggle).
+  - Real-time operational status banner (`OPERATIONAL`, `DEGRADED`, `CRITICAL RESOURCE`, `OFFLINE`, `PENDING`) and Infrastructure Pulse node map.
+  - Interactive ApexCharts separating Compute & Storage (%) from Network & Latency (ms / MB/s), plus 5-layer HTTP/TLS stacked area breakdown.
+  - Quick time-range filters: `1H`, `24H`, `7D`, `MTD`, `YTD`, and a custom date range picker.
 - 📢 **Instant Telegram Alerting (Hybrid Routing)**:
-  - **Down Alert (🔴)**: Notifikasi instan saat target offline (menampilkan nama target, host, port, error connection, dan timestamp).
-  - **Recovery Alert (🟢)**: Notifikasi otomatis saat target pulih kembali (lengkap dengan info latency pulih dan estimasi total durasi downtime).
-  - **Hybrid Routing**: Opsi menggunakan 1 Chat ID global untuk semua target, atau konfigurasi Chat ID spesifik per target (grup/channel berbeda).
-  - **Anti-Spam & Fail-Safe**: Alert hanya dikirim saat terjadi transisi status. Jika toggle aktif namun token atau chat ID kosong, sistem mengabaikan eksekusi secara senyap tanpa menimbulkan error log/crash.
-  - **In-App Test Notification**: Tombol uji coba pengiriman pesan langsung dari UI modal untuk memastikan bot terhubung.
+  - **Down Alert (🔴)**: Instant notification when a target goes offline (includes target name, host, port, error details, and timestamp).
+  - **Recovery Alert (🟢)**: Automatic notification when a target recovers (includes recovery latency and total downtime duration).
+  - **Hybrid Routing**: Supports either a single global Chat ID for all targets or per-target Chat IDs for separate groups/channels.
+  - **Anti-Spam & Fail-Safe**: Alerts fire only on status transitions. Missing tokens or chat IDs are safely skipped without crashing.
+  - **In-App Test Notification**: Send a test message directly from the settings modal to verify bot connectivity.
 - 🛑 **Persistent Incident & Downtime Tracking**:
-  - Penyimpanan permanen riwayat insiden di database SQLite (`incidents`).
-  - Auto-lifecycle: tercatat otomatis saat target offline (`started_at`), dan otomatis diselesaikan saat online (`resolved_at`, `duration_seconds`).
-  - UI Card Insiden (50% berdampingan dengan Service Matrix): menampilkan badge status *Ongoing (Sedang Down)* vs *Resolved*, rentang jam kejadian, durasi downtime, dan penyebab error.
+  - Stores full incident history in SQLite (`incidents`).
+  - Automatic lifecycle: opens an incident on offline transition (`started_at`) and resolves it on recovery (`resolved_at`, `duration_seconds`).
+  - Filterable Incident Center (`All`, `Active`, `Resolved`) showing duration, timestamps, and failure cause.
 - 🔄 **Smart Silent Background Refresh**:
-  - Auto-refresh metrik analitik, port matrix, dan insiden berjalan secara halus di latar belakang tanpa kedipan overlay spinner yang mengganggu pembacaan grafik.
-  - Interval auto-refresh frontend tersinkronisasi otomatis mengikuti `polling_interval` target aktif (10s/30s/60s/300s).
+  - Background polling refreshes stats, port matrix, and incidents smoothly without flashing loading spinners over charts.
+  - Frontend polling interval automatically syncs with the active target's `polling_interval` (`10s` / `30s` / `60s` / `300s`).
 - 🔐 **Enterprise Secure Coding Standard**:
-  - **SQL Injection Prevention**: 100% prepared statements dengan validasi whitelist pada seluruh parameter query.
-  - **OWASP Security Headers**: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `X-XSS-Protection`, Content Security Policy (CSP), dan Referrer-Policy.
-  - **IDOR Protection**: Validasi kepemilikan target ketat di level middleware dan controller pada metrik dan analitik.
-  - **DDoS & Brute-Force Rate Limiting**: In-memory rate limiter per IP untuk API (120 req/menit) dan proteksi login/register (10 req/menit).
-  - **CORS Whitelist & Safe Credentials**: Mencegah *arbitrary origin reflection* dengan daftar origin terverifikasi.
-  - **Credential Masking**: Password dan private key di-mask (`********`) saat dikirim ke browser client.
-  - **DoS Body Protection**: Pembatasan payload request (1MB) dan pembatasan pembacaan respon HTTP collector (5MB).
+  - **SQL Injection Prevention**: 100% prepared statements with strict parameter whitelisting.
+  - **OWASP Security Headers**: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `X-XSS-Protection`, Content Security Policy (CSP), and `Referrer-Policy`.
+  - **IDOR Protection**: Strict ownership validation at the handler level for all target, metric, and incident endpoints.
+  - **Rate Limiting**: In-memory per-IP rate limiter for API routes (`120 req/min`) and auth endpoints (`10 req/min`).
+  - **CORS Whitelist & Credential Masking**: Verified origin whitelist and automatic masking (`********`) of sensitive credentials sent to the client.
+  - **DoS Body Protection**: Request payload limit (`1MB`) and HTTP collector response read cap (`5MB`).
 
 ---
 
-## 🏗️ Arsitektur Sistem
+## 🏗️ System Architecture
 
 ```mermaid
 flowchart TD
@@ -95,7 +94,7 @@ flowchart TD
     end
 
     subgraph ReverseProxy["Ingress Tier (Optional)"]
-        Traefik["Traefik v2.11 Reverse Proxy (SSL Auto via Let's Encrypt)"]
+        Traefik["Traefik v2.11 Reverse Proxy (Auto SSL via Let's Encrypt)"]
     end
 
     subgraph AppContainer["SIM_MONIT Container (Single Image)"]
@@ -125,38 +124,36 @@ flowchart TD
 
 ---
 
-## 📂 Struktur Direktori
+## 📂 Project Structure
 
 ```text
 sim_monit/
-├── 01_user_flow_dan_breakdown_halaman.txt   # Dokumentasi alur & breakdown halaman
-├── 02_detil_halaman_monitoring.txt          # Dokumentasi spesifikasi metrik visual
-├── 03_tech_stack_dan_arsitektur.txt         # Dokumentasi arsitektur database & worker
-├── 04_docker_dan_deployment_setup.txt       # Panduan Traefik & deployment
 ├── Dockerfile                               # Multi-stage Docker build (Vue 3 + Go)
-├── docker-compose.yml                       # Konfigurasi Docker Compose (Traefik)
-├── .env.example                             # Template environment variable
-├── main.go                                  # Entry point aplikasi backend
-├── go.mod / go.sum                          # Dependensi Golang
-├── server/                                  # Source code Backend (Go)
+├── docker-compose.yml                       # Docker Compose configuration (Traefik)
+├── .env.example                             # Environment variable template
+├── main.go                                  # Backend application entry point
+├── go.mod / go.sum                          # Go module dependencies
+├── docs/                                    # README screenshots & visual assets
+├── server/                                  # Backend source code (Go)
 │   ├── alert/                               # Telegram Bot API notification engine
-│   ├── collector/                           # Collector: SSH, HTTP, & TCP agentless
-│   ├── config/                              # Parser environment config
+│   ├── collector/                           # SSH, HTTP, & TCP agentless collectors
+│   ├── config/                              # Environment config loader
 │   ├── db/                                  # SQLite connection & WAL schema migration
-│   ├── handlers/                            # Controller: Auth, Target, Metric, Notification
+│   ├── handlers/                            # Auth, Target, Metric, Notification handlers
 │   ├── middleware/                          # JWT, CORS, Rate-Limit, & Security Headers
 │   ├── models/                              # Target, Metric, Incident, Notification models
-│   ├── routes/                              # Routing Gin REST API & SPA fallback
-│   └── worker/                              # Scheduler (transition alerts), Aggregator, Purger
-└── frontend/                                # Source code Frontend (Vue 3)
-    ├── package.json                         # Dependensi Vite, Vue, Tailwind, Pinia
-    ├── vite.config.js                       # Konfigurasi proxy dev server ke port 8080
-    ├── tailwind.config.js                   # Tema Dark Slate UI
+│   ├── routes/                              # Gin REST API routes & SPA static fallback
+│   └── worker/                              # Scheduler, Aggregator, & Purger workers
+└── frontend/                                # Frontend source code (Vue 3)
+    ├── package.json                         # Vite, Vue, Tailwind, Pinia dependencies
+    ├── vite.config.js                       # Dev server proxy to port 8080
+    ├── tailwind.config.js                   # Midnight Observatory design tokens
     └── src/
         ├── views/                           # LoginView, RegisterView, DashboardView
-        ├── components/                      # StatCard, ChartArea, ServiceMatrix, IncidentCard,
-        │                                    # TargetModal, ManageTargetsModal, TelegramAlertModal
-        ├── stores/                          # State management Pinia (Auth, Monitor)
+        ├── components/                      # SidebarNavigation, Topbar, StatusBanner,
+        │                                    # InfrastructurePulse, StatCard, ChartArea,
+        │                                    # ServiceMatrix, IncidentCard, Modals
+        ├── stores/                          # Pinia stores (auth, monitor, theme)
         └── router/                          # Vue Router & Auth Guards
 ```
 
@@ -164,66 +161,66 @@ sim_monit/
 
 ## ⚙️ Environment Variables
 
-Salin file `.env.example` menjadi `.env`:
+Copy `.env.example` to `.env`:
 
 ```bash
 cp .env.example .env
 ```
 
-| Variabel | Default | Keterangan |
+| Variable | Default | Description |
 | :--- | :--- | :--- |
-| `PORT` | `8080` | Port tempat backend Go listen |
-| `DB_PATH` | `./monitoring.db` | Path file database SQLite lokal |
-| `JWT_SECRET` | `super_secret_...` | Kunci rahasia untuk enkripsi token JWT |
-| `STATIC_DIR` | `./frontend/dist` | Lokasi folder build frontend Vue yang diserve oleh Go |
-| `GIN_MODE` | `debug` | Mode Gin: `debug` untuk dev lokal, `release` untuk production |
-| `ALLOWED_ORIGINS` | `http://localhost:3000,...` | Whitelist domain CORS yang diizinkan mengakses API (dipisahkan koma) |
+| `PORT` | `8080` | Port where the Go backend listens |
+| `DB_PATH` | `./monitoring.db` | Path to the SQLite database file |
+| `JWT_SECRET` | `super_secret_...` | Secret key used for signing JWT tokens |
+| `STATIC_DIR` | `./frontend/dist` | Path to the compiled Vue frontend static directory |
+| `GIN_MODE` | `debug` | Gin mode: `debug` for local dev, `release` for production |
+| `ALLOWED_ORIGINS` | `http://localhost:3000,...` | Comma-separated CORS origin whitelist |
 
 ---
 
-## 🚀 Cara Menjalankan — Non-Docker
+## 🚀 Getting Started — Non-Docker
 
-### Prasyarat:
-- **Go**: versi 1.22 atau lebih baru ([Unduh Go](https://go.dev/dl/))
-- **Node.js**: versi 18 atau 20+ ([Unduh Node.js](https://nodejs.org/))
+### Prerequisites:
+- **Go**: version 1.22 or newer ([Download Go](https://go.dev/dl/))
+- **Node.js**: version 18 or 20+ ([Download Node.js](https://nodejs.org/))
 
 ---
 
-### Opsi A: Mode Development (Hot-Reload) [REKOMENDASI DEV]
+### Option A: Development Mode (Hot-Reload)
 
-Pada mode ini, backend Go berjalan di port `8080` dan frontend Vite berjalan di port `3000` dengan fitur hot-reload. Permintaan API dari Vite otomatis di-proxy ke backend Go.
+In this mode, the Go backend runs on port `8080` and the Vite dev server runs on port `3000` with hot-reload. API requests from Vite are automatically proxied to the Go backend.
 
-#### 1. Jalankan Backend (Terminal 1):
+#### 1. Start the Backend (Terminal 1):
 ```bash
-# Salin konfigurasi environment
+# Copy environment config
 cp .env.example .env
 
-# Unduh dependensi Go
+# Download Go dependencies
 go mod download
 
-# Jalankan server Go
+# Run the Go server
 go run main.go
 ```
-> Server backend akan aktif di: `http://localhost:8080`
+> Backend API will listen on: `http://localhost:8080`
 
-#### 2. Jalankan Frontend (Terminal 2):
+#### 2. Start the Frontend (Terminal 2):
 ```bash
-# Pindah ke direktori frontend
+# Navigate to frontend directory
 cd frontend
 
-# Install node dependencies
+# Install dependencies
 npm install
 
-# Jalankan dev server Vite
+# Start Vite dev server
 npm run dev
 ```
-> Buka browser dan akses dashboard di: **`http://localhost:3000`**
+> Open your browser at: **`http://localhost:3000`**
 
 ---
 
-### Opsi B: Mode Standalone Single Binary
+### Option B: Standalone Single Binary
 
-Pada mode ini, frontend di-build menjadi asset statis terlebih dahulu, kemudian backend Go akan menyajikan API sekaligus UI dashboard secara utuh dalam satu port (`8080`).
+Build the frontend into static assets first, then let the Go backend serve both the REST API and the dashboard UI on a single port (`8080`).
 
 #### 1. Build Frontend:
 ```bash
@@ -232,14 +229,14 @@ npm install
 npm run build
 cd ..
 ```
-Hasil build akan berada di `frontend/dist/`.
+Compiled assets will be placed in `frontend/dist/`.
 
-#### 2. Jalankan Backend:
+#### 2. Run Backend:
 ```bash
-# Pastikan GIN_MODE=release di file .env atau jalankan langsung:
+# Ensure GIN_MODE=release in .env or run directly:
 go run main.go
 ```
-Atau kompilasi menjadi file binary mandiri:
+Or compile into a standalone binary:
 ```bash
 # Linux / macOS:
 go build -ldflags="-s -w" -o sim_monit main.go
@@ -249,81 +246,80 @@ go build -ldflags="-s -w" -o sim_monit main.go
 go build -ldflags="-s -w" -o sim_monit.exe main.go
 .\sim_monit.exe
 ```
-> Buka browser dan akses aplikasi langsung di: **`http://localhost:8080`**
+> Access the application directly at: **`http://localhost:8080`**
 
 ---
 
-## 🐳 Cara Menjalankan — Docker
+## 🐳 Getting Started — Docker
 
-Aplikasi ini menggunakan **Multi-stage Dockerfile** yang sangat efisien:
-1. **Stage 1 (Node.js)**: Melakukan compile asset frontend Vue 3.
-2. **Stage 2 (Golang)**: Melakukan compile binary Go statis tanpa CGO.
-3. **Stage 3 (Alpine Linux)**: Menggabungkan binary dan asset statis ke dalam image final yang sangat ramping dan aman.
+SIM_MONIT uses an efficient **Multi-stage Dockerfile**:
+1. **Stage 1 (Node.js)**: Compiles the Vue 3 frontend assets.
+2. **Stage 2 (Golang)**: Compiles a static Go binary without CGO.
+3. **Stage 3 (Alpine Linux)**: Packages only the binary and static assets into a minimal final image.
 
 ---
 
-### Opsi 1: Docker Compose dengan Traefik (Production VPS)
+### Option 1: Docker Compose with Traefik (Production VPS)
 
-Cocok untuk deployment di server production yang sudah memiliki reverse proxy Traefik v2.11 dengan external network `web`.
+Recommended for production VPS deployments running Traefik v2.11 with an external `web` network.
 
-1. **Pastikan external network Traefik sudah ada:**
+1. **Ensure the external Traefik network exists:**
    ```bash
    docker network create web
    ```
 
-2. **Siapkan file database SQLite di host:**
+2. **Pre-create the SQLite database file on the host** (prevents Docker from creating a directory):
    ```bash
    touch monitoring.db
    chmod 666 monitoring.db
    ```
 
-3. **Sesuaikan domain pada `docker-compose.yml`:**
-   Ubah `monitor.siberhub.id` sesuai subdomain atau domain kamu:
+3. **Update the domain in `docker-compose.yml`:**
+   Replace `monitor.siberhub.id` with your own domain/subdomain:
    ```yaml
    labels:
      - "traefik.enable=true"
-     - "traefik.http.routers.monitoring.rule=Host(`monitor.domainkamu.com`)"
+     - "traefik.http.routers.monitoring.rule=Host(`monitor.yourdomain.com`)"
      - "traefik.http.routers.monitoring.entrypoints=websecure"
      - "traefik.http.routers.monitoring.tls.certresolver=myresolver"
    ```
 
-4. **Build & Jalankan Container:**
+4. **Build & start the container:**
    ```bash
    docker compose up -d --build
    ```
 
-5. **Periksa Log & Status:**
+5. **Check logs & status:**
    ```bash
    docker compose logs -f
    ```
 
 ---
 
-### Opsi 2: Docker Standalone (Direct Port Binding)
+### Option 2: Docker Standalone (Direct Port Binding)
 
-Jika kamu ingin menjalankan container Docker secara langsung di server lokal atau VPS tanpa Traefik:
+If you want to run the container directly on a local server or VPS without Traefik:
 
-#### Menggunakan Docker CLI Langsung:
+#### Using Docker CLI:
 ```bash
-# 1. Siapkan file database
+# 1. Pre-create database file
 touch monitoring.db
 
 # 2. Build image
 docker build -t sim_monit:latest .
 
-# 3. Jalankan container dengan mapping port 8080
+# 3. Run container on port 8080
 docker run -d \
   --name sim_monit_app \
   -p 8080:8080 \
   -v $(pwd)/monitoring.db:/app/monitoring.db \
   -v ~/.ssh:/root/.ssh:ro \
-  -e JWT_SECRET=ganti_dengan_secret_key_anda \
+  -e JWT_SECRET=replace_with_a_strong_random_secret \
   --restart unless-stopped \
   sim_monit:latest
 ```
 
-#### Atau Menggunakan `docker-compose.standalone.yml`:
-Buat file `docker-compose.override.yml` atau gunakan snippet berikut:
+#### Or using `docker-compose.override.yml`:
 ```yaml
 version: '3.8'
 
@@ -337,90 +333,90 @@ services:
     environment:
       - PORT=8080
       - DB_PATH=/app/monitoring.db
-      - JWT_SECRET=kunci_jwt_super_aman_123
+      - JWT_SECRET=replace_with_a_strong_random_secret
       - GIN_MODE=release
     volumes:
       - ./monitoring.db:/app/monitoring.db
       - ~/.ssh:/root/.ssh:ro
 ```
-Jalankan dengan:
+Run with:
 ```bash
 docker compose up -d --build
 ```
-> Akses aplikasi melalui browser: **`http://localhost:8080`** atau **`http://<IP-SERVER>:8080`**
+> Access the dashboard at **`http://localhost:8080`** or **`http://<SERVER-IP>:8080`**.
 
 ---
 
 ## 📡 API Reference
 
-Semua route API dilindungi oleh JWT Middleware kecuali rute publik `/api/auth/*`.
+All API routes are protected by JWT Middleware except public `/api/auth/*` endpoints.
 
 ### 🔑 Authentication
-| Method | Endpoint | Deskripsi |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Mendaftarkan akun user baru |
-| `POST` | `/api/auth/login` | Login user & mendapatkan token JWT |
-| `POST` | `/api/auth/logout` | Logout user & invalidasi sesi |
-| `GET` | `/api/auth/me` | Mengambil profil user saat ini (Protected) |
+| `POST` | `/api/auth/register` | Register a new user account |
+| `POST` | `/api/auth/login` | Authenticate user and return JWT token |
+| `POST` | `/api/auth/logout` | Logout user session |
+| `GET` | `/api/auth/me` | Get current authenticated user profile |
 
 ### 🎯 Target Management
-| Method | Endpoint | Deskripsi |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/targets` | Mengambil semua target milik user |
-| `POST` | `/api/targets` | Menambahkan target monitoring baru |
-| `GET` | `/api/targets/:id` | Mengambil detail target tertentu |
-| `PUT` | `/api/targets/:id` | Memperbarui konfigurasi target |
-| `DELETE` | `/api/targets/:id` | Menghapus target dan metrik terkait |
-| `POST` | `/api/targets/test-connection` | Validasi koneksi target (SSH/HTTP/TCP) sebelum disimpan |
+| `GET` | `/api/targets` | List all monitoring targets owned by user |
+| `POST` | `/api/targets` | Create a new monitoring target |
+| `GET` | `/api/targets/:id` | Get details for a specific target |
+| `PUT` | `/api/targets/:id` | Update target configuration |
+| `DELETE` | `/api/targets/:id` | Delete a target (with optional `?purge_history=true`) |
+| `POST` | `/api/targets/test-connection` | Validate target connectivity (SSH/HTTP/TCP) before saving |
 
 ### 📊 Metrics & Analytics
-| Method | Endpoint | Query Param | Deskripsi |
+| Method | Endpoint | Query Param | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/targets/:id/metrics` | `range=1h\|24h\|7d\|mtd\|ytd` | Mengambil titik data chart (raw/hourly/daily) |
-| `GET` | `/api/targets/:id/stats` | `range=...` | Mengambil ringkasan statistik (uptime %, avg latency, CPU/RAM peak, port matrix) |
-| `GET` | `/api/targets/:id/incidents` | - | Mengambil daftar riwayat insiden downtime (ongoing vs resolved) |
+| `GET` | `/api/targets/:id/metrics` | `range=1h\|24h\|7d\|mtd\|ytd\|custom` | Fetch time-series data points (raw / hourly / daily) |
+| `GET` | `/api/targets/:id/stats` | `range=...` | Fetch summary stats (uptime %, latency, CPU/RAM/Disk, port matrix) |
+| `GET` | `/api/targets/:id/incidents` | - | Fetch downtime incident history (active vs resolved) |
 
 ### 📢 Telegram Notification Settings
-| Method | Endpoint | Payload | Deskripsi |
+| Method | Endpoint | Payload | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/notifications/telegram` | - | Mengambil konfigurasi bot token, mode, dan chat ID |
-| `PUT` | `/api/notifications/telegram` | `{ telegram_enabled, telegram_bot_token, telegram_mode, telegram_chat_id, target_mappings }` | Menyimpan konfigurasi notifikasi Telegram |
-| `POST` | `/api/notifications/telegram/test` | `{ bot_token, chat_id }` | Mengirim pesan tes verifikasi ke Telegram |
+| `GET` | `/api/notifications/telegram` | - | Get Telegram bot token (masked), mode, and chat IDs |
+| `PUT` | `/api/notifications/telegram` | `{ telegram_enabled, telegram_bot_token, telegram_mode, telegram_chat_id, target_mappings }` | Save Telegram notification settings |
+| `POST` | `/api/notifications/telegram/test` | `{ bot_token, chat_id }` | Send a test verification message to Telegram |
 
 ---
 
 ## 🔧 Troubleshooting & Tips
 
 <details>
-<summary><b>1. Error: "Database is locked" pada SQLite</b></summary>
+<summary><b>1. SQLite "Database is locked" error</b></summary>
 
-Sistem ini secara bawaan telah mengaktifkan mode **WAL (Write-Ahead Logging)**:
+SQLite is configured with **WAL (Write-Ahead Logging)** mode by default:
 ```sql
 PRAGMA journal_mode=WAL;
 PRAGMA busy_timeout=5000;
 ```
-Jika file database di-mount dari host ke dalam container Docker, pastikan permission file `monitoring.db` pada host dapat dibaca dan ditulisi oleh user container (`chmod 666 monitoring.db`).
+When mounting `monitoring.db` from a host into Docker, ensure the host file is readable and writable by the container user (`chmod 666 monitoring.db`).
 </details>
 
 <details>
-<summary><b>2. Target Server SSH Gagal Konek (Permission Denied)</b></summary>
+<summary><b>2. SSH target connection fails (Permission Denied)</b></summary>
 
-- Jika menggunakan auth berbasis **SSH Key**, pastikan private key dapat diakses oleh aplikasi (pada Docker, pastikan mount `-v ~/.ssh:/root/.ssh:ro` telah aktif).
-- Pastikan user Linux target memiliki permission untuk menjalankan perintah standar: `uptime`, `free -m`, `df -h`, dan `top -bn1`.
+- When using **SSH Key** authentication, make sure the private key is mounted and accessible (`-v ~/.ssh:/root/.ssh:ro` in Docker).
+- Ensure the target Linux user has permission to run standard commands: `uptime`, `free -m`, `df -h`, and `top -bn1`.
 </details>
 
 <details>
-<summary><b>3. Docker Compose Error: "network web declared as external, but could not be found"</b></summary>
+<summary><b>3. Docker Compose error: "network web declared as external, but could not be found"</b></summary>
 
-Jika kamu belum menginstal Traefik atau belum membuat network `web`, buat network tersebut terlebih dahulu:
+If you are not running Traefik or haven't created the `web` network yet, create it first:
 ```bash
 docker network create web
 ```
-Atau jika ingin menjalankan tanpa Traefik, gunakan [Opsi 2: Docker Standalone](#opsi-2-docker-standalone-direct-port-binding).
+Or use [Option 2: Docker Standalone](#option-2-docker-standalone-direct-port-binding) without Traefik.
 </details>
 
 ---
 
 <p align="center">
-  Dibuat dengan ❤️ untuk monitoring infrastruktur yang ringan, handal, dan estetis.
+  Built with ❤️ for lightweight, reliable, and clean infrastructure observability.
 </p>
