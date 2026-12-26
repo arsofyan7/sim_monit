@@ -1,6 +1,9 @@
 <script setup>
 import { computed } from 'vue'
 import { CheckCircle2, XCircle, Clock, AlertTriangle } from 'lucide-vue-next'
+import { useLocaleStore } from '../stores/locale'
+
+const localeStore = useLocaleStore()
 
 const props = defineProps({
   target: { type: Object, default: null },
@@ -21,57 +24,57 @@ const statusState = computed(() => {
     const lat = props.stats?.current_latency_ms || 0
     if (cpu >= 95 || ram >= 95) {
       return {
-        label: 'CRITICAL RESOURCE',
+        label: localeStore.t('statusBanner.criticalResource'),
         tone: 'coral',
         icon: AlertTriangle,
-        summary: 'Penggunaan CPU atau RAM berada di atas 95%.',
+        summary: localeStore.t('statusBanner.criticalResourceSummary'),
       }
     }
     if (cpu >= 80 || ram >= 80 || lat >= 600) {
       return {
-        label: 'DEGRADED',
+        label: localeStore.t('statusBanner.degraded'),
         tone: 'amber',
         icon: AlertTriangle,
-        summary: 'Target merespons, namun resource atau latency melewati ambang batas normal.',
+        summary: localeStore.t('statusBanner.degradedSummary'),
       }
     }
     return {
-      label: 'OPERATIONAL',
+      label: localeStore.t('statusBanner.operational'),
       tone: 'mint',
       icon: CheckCircle2,
-      summary: 'Seluruh pemeriksaan target berjalan normal dan merespons sesuai ekspektasi.',
+      summary: localeStore.t('statusBanner.operationalSummary'),
     }
   }
   if (s === 'OFFLINE') {
     return {
-      label: 'OFFLINE',
+      label: localeStore.t('statusBanner.offline'),
       tone: 'coral',
       icon: XCircle,
-      summary: activeIncident.value?.cause || 'Target tidak dapat dijangkau oleh collector.',
+      summary: activeIncident.value?.cause || localeStore.t('statusBanner.offlineSummary'),
     }
   }
   if (s === 'PENDING') {
     return {
-      label: 'PENDING',
+      label: localeStore.t('statusBanner.pending'),
       tone: 'amber',
       icon: Clock,
-      summary: 'Menunggu hasil pemeriksaan pertama dari scheduler.',
+      summary: localeStore.t('statusBanner.pendingSummary'),
     }
   }
   return {
-    label: 'UNKNOWN',
+    label: localeStore.t('statusBanner.unknown'),
     tone: 'neutral',
     icon: Clock,
-    summary: 'Status target belum tersedia.',
+    summary: localeStore.t('statusBanner.unknownSummary'),
   }
 })
 
 const lastCheckFormatted = computed(() => {
   const ts = props.stats?.last_updated
-  if (!ts) return 'Belum tercatat'
+  if (!ts) return localeStore.t('statusBanner.notRecorded')
   const d = new Date(ts)
-  if (isNaN(d.getTime())) return 'Belum tercatat'
-  return d.toLocaleString('id-ID', {
+  if (isNaN(d.getTime())) return localeStore.t('statusBanner.notRecorded')
+  return d.toLocaleString(localeStore.dateLocale, {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',

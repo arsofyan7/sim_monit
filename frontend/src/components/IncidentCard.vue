@@ -1,6 +1,9 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { AlertTriangle, ShieldCheck, Clock } from 'lucide-vue-next'
+import { useLocaleStore } from '../stores/locale'
+
+const localeStore = useLocaleStore()
 
 const props = defineProps({
   incidents: { type: Array, default: () => [] },
@@ -29,15 +32,15 @@ function formatDuration(durationSec, startedAt, resolvedAt) {
   const m = Math.floor((sec % 3600) / 60)
   const s = sec % 60
 
-  if (h > 0) return `${h}j ${m}m`
-  if (m > 0) return `${m}m ${s > 0 ? s + 'd' : ''}`
-  return `${s}d`
+  if (h > 0) return `${h}${localeStore.t('common.hoursShort')} ${m}${localeStore.t('common.minutesShort')}`
+  if (m > 0) return `${m}${localeStore.t('common.minutesShort')} ${s > 0 ? s + localeStore.t('common.secondsShort') : ''}`
+  return `${s}${localeStore.t('common.secondsShort')}`
 }
 
 function formatDateTime(dateStr) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
-  return d.toLocaleDateString('id-ID', {
+  return d.toLocaleDateString(localeStore.dateLocale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -50,7 +53,7 @@ function formatDateTime(dateStr) {
 function formatTimeOnly(dateStr) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
-  return d.toLocaleTimeString('id-ID', {
+  return d.toLocaleTimeString(localeStore.dateLocale, {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -75,13 +78,13 @@ function formatTimeOnly(dateStr) {
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h3 class="text-sm font-display font-bold text-obs-text">Incident &amp; Downtime Log</h3>
+            <h3 class="text-sm font-display font-bold text-obs-text">{{ localeStore.t('incidents.title') }}</h3>
             <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-obs-bg text-obs-text-secondary border border-obs-border tabular-nums">
               {{ incidents.length }}
             </span>
           </div>
           <p class="text-xs text-obs-text-muted mt-0.5">
-            {{ activeCount }} aktif · {{ resolvedCount }} selesai
+            {{ activeCount }} {{ localeStore.t('incidents.activeCount') }} · {{ resolvedCount }} {{ localeStore.t('incidents.resolvedCount') }}
           </p>
         </div>
       </div>
@@ -90,9 +93,9 @@ function formatTimeOnly(dateStr) {
       <div v-if="incidents.length > 0" class="inline-flex rounded-control bg-obs-bg border border-obs-border p-0.5 text-[11px] font-mono self-start sm:self-auto">
         <button
           v-for="f in [
-            { id: 'all', label: 'Semua' },
-            { id: 'active', label: 'Aktif' },
-            { id: 'resolved', label: 'Resolved' },
+            { id: 'all', label: localeStore.t('incidents.filterAll') },
+            { id: 'active', label: localeStore.t('incidents.filterActive') },
+            { id: 'resolved', label: localeStore.t('incidents.filterResolved') },
           ]"
           :key="f.id"
           @click="filterStatus = f.id"
@@ -118,9 +121,9 @@ function formatTimeOnly(dateStr) {
         <div class="w-11 h-11 rounded-panel bg-mint-soft border border-mint-border text-mint flex items-center justify-center">
           <ShieldCheck :size="20" />
         </div>
-        <p class="text-sm font-semibold text-obs-text">Tidak Ada Insiden Tercatat</p>
+        <p class="text-sm font-semibold text-obs-text">{{ localeStore.t('incidents.emptyTitle') }}</p>
         <p class="text-xs font-mono text-obs-text-muted max-w-xs">
-          Target beroperasi normal tanpa catatan downtime pada sistem.
+          {{ localeStore.t('incidents.emptyDesc') }}
         </p>
       </div>
 
@@ -128,7 +131,7 @@ function formatTimeOnly(dateStr) {
         v-else-if="filteredIncidents.length === 0"
         class="flex-1 py-10 flex items-center justify-center text-xs font-mono text-obs-text-muted"
       >
-        Tidak ada insiden pada filter ini.
+        {{ localeStore.t('incidents.emptyFilter') }}
       </div>
 
       <!-- Timeline List -->
@@ -150,17 +153,17 @@ function formatTimeOnly(dateStr) {
                 class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-coral text-white"
               >
                 <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
-                ACTIVE DOWN
+                {{ localeStore.t('incidents.activeDown') }}
               </span>
               <span
                 v-else
                 class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-mint-soft text-mint border border-mint-border"
               >
-                RESOLVED
+                {{ localeStore.t('incidents.resolved') }}
               </span>
 
               <span class="font-mono font-semibold text-obs-text tabular-nums">
-                Durasi: {{ formatDuration(inc.duration_seconds, inc.started_at, inc.resolved_at) }}
+                {{ localeStore.t('incidents.duration') }} {{ formatDuration(inc.duration_seconds, inc.started_at, inc.resolved_at) }}
               </span>
             </div>
 
@@ -176,7 +179,7 @@ function formatTimeOnly(dateStr) {
           <div class="flex items-center gap-1.5 text-[11px] font-mono text-obs-text-muted">
             <Clock :size="12" class="shrink-0" />
             <span v-if="!inc.resolved_at">
-              Mulai: <strong class="text-obs-text">{{ formatDateTime(inc.started_at) }}</strong> (berlangsung)
+              {{ localeStore.t('incidents.startedAt') }} <strong class="text-obs-text">{{ formatDateTime(inc.started_at) }}</strong> {{ localeStore.t('incidents.ongoing') }}
             </span>
             <span v-else>
               {{ formatDateTime(inc.started_at) }} — {{ formatTimeOnly(inc.resolved_at) }}

@@ -14,6 +14,7 @@ import {
   Activity,
 } from 'lucide-vue-next'
 import { useMonitorStore } from '../stores/monitor'
+import { useLocaleStore } from '../stores/locale'
 
 const props = defineProps({
   activeSection: { type: String, default: 'overview' },
@@ -31,6 +32,7 @@ const emit = defineEmits([
 ])
 
 const monitorStore = useMonitorStore()
+const localeStore = useLocaleStore()
 
 const serverCount = computed(() =>
   monitorStore.targets.filter((t) => t.type === 'server').length
@@ -53,31 +55,31 @@ const onlineCount = computed(() =>
 const navItems = computed(() => [
   {
     id: 'overview',
-    label: 'Overview',
+    label: localeStore.t('nav.overview'),
     icon: LayoutDashboard,
     badge: null,
   },
   {
     id: 'servers',
-    label: 'Servers',
+    label: localeStore.t('nav.servers'),
     icon: Server,
     badge: serverCount.value > 0 ? String(serverCount.value) : null,
   },
   {
     id: 'websites',
-    label: 'Websites & APIs',
+    label: localeStore.t('nav.websites'),
     icon: Globe,
     badge: webApiCount.value > 0 ? String(webApiCount.value) : null,
   },
   {
     id: 'services',
-    label: 'Services & Ports',
+    label: localeStore.t('nav.services'),
     icon: Network,
     badge: portCount.value > 0 ? String(portCount.value) : null,
   },
   {
     id: 'incidents',
-    label: 'Incidents',
+    label: localeStore.t('nav.incidents'),
     icon: AlertTriangle,
     badge: activeIncidentCount.value > 0 ? String(activeIncidentCount.value) : null,
     badgeTone: activeIncidentCount.value > 0 ? 'coral' : 'neutral',
@@ -131,7 +133,7 @@ function handleNavClick(id) {
       <button
         @click="emit('closeMobile')"
         class="lg:hidden p-1.5 rounded-lg text-obs-text-secondary hover:text-obs-text hover:bg-obs-elevated"
-        aria-label="Tutup navigasi"
+        :aria-label="localeStore.t('nav.closeNav')"
       >
         <X :size="18" />
       </button>
@@ -144,7 +146,7 @@ function handleNavClick(id) {
           v-if="!collapsed || mobileOpen"
           class="px-2.5 mb-2 text-[10px] font-mono uppercase tracking-widest text-obs-text-muted"
         >
-          Observability
+          {{ localeStore.t('nav.observability') }}
         </div>
         <div class="space-y-1">
           <button
@@ -185,31 +187,31 @@ function handleNavClick(id) {
           v-if="!collapsed || mobileOpen"
           class="px-2.5 mb-2 text-[10px] font-mono uppercase tracking-widest text-obs-text-muted"
         >
-          Konfigurasi
+          {{ localeStore.t('nav.configuration') }}
         </div>
         <div class="space-y-1">
           <button
             @click="emit('openManageTargets'); emit('closeMobile')"
-            :title="collapsed && !mobileOpen ? 'Kelola Target' : undefined"
+            :title="collapsed && !mobileOpen ? localeStore.t('nav.manageTargets') : undefined"
             class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-control text-[13px] font-medium text-obs-text-secondary hover:text-obs-text hover:bg-obs-elevated border border-transparent transition-colors duration-150"
           >
             <SlidersHorizontal :size="17" class="shrink-0" />
-            <span v-if="!collapsed || mobileOpen" class="truncate">Kelola Target</span>
+            <span v-if="!collapsed || mobileOpen" class="truncate">{{ localeStore.t('nav.manageTargets') }}</span>
           </button>
 
           <button
             @click="emit('openTelegramModal'); emit('closeMobile')"
-            :title="collapsed && !mobileOpen ? 'Telegram Notifications' : undefined"
+            :title="collapsed && !mobileOpen ? localeStore.t('nav.notifications') : undefined"
             class="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-control text-[13px] font-medium text-obs-text-secondary hover:text-obs-text hover:bg-obs-elevated border border-transparent transition-colors duration-150"
           >
             <div class="flex items-center gap-2.5 min-w-0">
               <Send :size="17" class="shrink-0" />
-              <span v-if="!collapsed || mobileOpen" class="truncate">Notifications</span>
+              <span v-if="!collapsed || mobileOpen" class="truncate">{{ localeStore.t('nav.notifications') }}</span>
             </div>
             <span
               v-if="(!collapsed || mobileOpen) && telegramEnabled"
               class="w-2 h-2 rounded-full bg-mint shrink-0"
-              title="Telegram Alert Aktif"
+              :title="localeStore.t('nav.telegramActiveTitle')"
             ></span>
           </button>
         </div>
@@ -222,7 +224,7 @@ function handleNavClick(id) {
         v-if="(!collapsed || mobileOpen) && monitorStore.targets.length > 0"
         class="px-2.5 py-2 rounded-control bg-obs-bg border border-obs-border flex items-center justify-between text-[11px] font-mono"
       >
-        <span class="text-obs-text-muted">Fleet Online</span>
+        <span class="text-obs-text-muted">{{ localeStore.t('nav.fleetOnline') }}</span>
         <span class="text-obs-text font-semibold tabular-nums">
           {{ onlineCount }}/{{ monitorStore.targets.length }}
         </span>
@@ -231,12 +233,12 @@ function handleNavClick(id) {
       <button
         @click="emit('toggleCollapse')"
         class="hidden lg:flex w-full items-center justify-center gap-2 px-2.5 py-2 rounded-control text-xs text-obs-text-secondary hover:text-obs-text hover:bg-obs-elevated transition-colors"
-        :aria-label="collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'"
+        :aria-label="collapsed ? localeStore.t('nav.expandSidebar') : localeStore.t('nav.collapseSidebar')"
       >
         <PanelLeftOpen v-if="collapsed" :size="16" />
         <template v-else>
           <PanelLeftClose :size="16" />
-          <span>Ciutkan Sidebar</span>
+          <span>{{ localeStore.t('nav.collapseSidebar') }}</span>
         </template>
       </button>
     </div>

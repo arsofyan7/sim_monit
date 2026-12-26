@@ -3,8 +3,10 @@ import { computed } from 'vue'
 import VueApexCharts from 'vue3-apexcharts'
 import { BarChart3, AlertCircle } from 'lucide-vue-next'
 import { useThemeStore } from '../stores/theme'
+import { useLocaleStore } from '../stores/locale'
 
 const themeStore = useThemeStore()
+const localeStore = useLocaleStore()
 
 const props = defineProps({
   target: { type: Object, default: null },
@@ -32,12 +34,12 @@ const categories = computed(() => {
   return props.metrics.map((m) => {
     const d = new Date(m.timestamp)
     if (props.scale === 'Daily Avg') {
-      return d.toLocaleDateString('id-ID', { month: 'short', day: 'numeric' })
+      return d.toLocaleDateString(localeStore.dateLocale, { month: 'short', day: 'numeric' })
     }
     if (props.scale === 'Hourly Avg' || spansMultipleDays) {
-      return `${d.toLocaleDateString('id-ID', { month: 'short', day: 'numeric' })} ${d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`
+      return `${d.toLocaleDateString(localeStore.dateLocale, { month: 'short', day: 'numeric' })} ${d.toLocaleTimeString(localeStore.dateLocale, { hour: '2-digit', minute: '2-digit' })}`
     }
-    return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    return d.toLocaleTimeString(localeStore.dateLocale, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   })
 })
 
@@ -212,7 +214,7 @@ const serverComputeOptions = computed(() =>
       min: 0,
       max: 100,
       title: {
-        text: 'Penggunaan (%)',
+        text: localeStore.t('chart.usageAxis'),
         style: { color: labelColor.value, fontSize: '11px', fontWeight: 500 },
       },
       labels: {
@@ -233,7 +235,7 @@ const serverNetLatencyOptions = computed(() =>
       {
         seriesName: 'Response Time (ms)',
         title: {
-          text: 'Latency (ms)',
+          text: localeStore.t('chart.latencyAxis'),
           style: { color: '#F4B860', fontSize: '11px', fontWeight: 500 },
         },
         labels: {
@@ -245,7 +247,7 @@ const serverNetLatencyOptions = computed(() =>
         opposite: true,
         seriesName: 'Network Speed (MB/s)',
         title: {
-          text: 'Network (MB/s)',
+          text: localeStore.t('chart.networkAxis'),
           style: { color: '#42D6B2', fontSize: '11px', fontWeight: 500 },
         },
         labels: {
@@ -273,7 +275,7 @@ const endpointChartOptions = computed(() => {
     chart: { height: 320, stacked: isStacked },
     yaxis: {
       title: {
-        text: 'Latency (ms)',
+        text: localeStore.t('chart.latencyAxis'),
         style: { color: labelColor.value, fontSize: '11px', fontWeight: 500 },
       },
       labels: {
@@ -295,7 +297,7 @@ const endpointChartOptions = computed(() => {
       <div>
         <div class="flex items-center gap-2">
           <h3 class="text-sm font-display font-bold text-obs-text">
-            {{ isServerType ? 'Resource & Performance Telemetry' : 'Latency Breakdown Analytics' }}
+            {{ isServerType ? localeStore.t('chart.serverTitle') : localeStore.t('chart.endpointTitle') }}
           </h3>
           <span class="px-2 py-0.5 text-[10px] font-mono rounded-full bg-obs-bg text-electric border border-obs-border">
             {{ scale }}
@@ -304,8 +306,8 @@ const endpointChartOptions = computed(() => {
         <p class="text-xs text-obs-text-muted mt-0.5">
           {{
             isServerType
-              ? 'Compute (CPU, RAM, Disk %) dipisahkan dari Network & Response Time agar skala mudah dibaca'
-              : 'Distribusi waktu respons HTTP/TLS (DNS, TCP, TLS, TTFB, Download)'
+              ? localeStore.t('chart.serverSubtitle')
+              : localeStore.t('chart.endpointSubtitle')
           }}
         </p>
       </div>
@@ -320,7 +322,7 @@ const endpointChartOptions = computed(() => {
               : 'text-obs-text-secondary hover:text-obs-text'
           "
         >
-          Stacked Area
+          {{ localeStore.t('chart.stackedArea') }}
         </button>
         <button
           @click="emit('update:chartMode', 'line')"
@@ -331,7 +333,7 @@ const endpointChartOptions = computed(() => {
               : 'text-obs-text-secondary hover:text-obs-text'
           "
         >
-          Line Chart
+          {{ localeStore.t('chart.lineChart') }}
         </button>
       </div>
     </div>
@@ -342,7 +344,7 @@ const endpointChartOptions = computed(() => {
       class="h-[320px] flex flex-col items-center justify-center gap-3 text-obs-text-secondary font-mono text-xs"
     >
       <div class="w-8 h-8 rounded-full border-2 border-obs-border border-t-electric animate-spin"></div>
-      <span>Memuat data historis...</span>
+      <span>{{ localeStore.t('chart.loadingMetrics') }}</span>
     </div>
 
     <!-- Error State -->
@@ -351,7 +353,7 @@ const endpointChartOptions = computed(() => {
       class="h-[320px] flex flex-col items-center justify-center text-center gap-2 text-coral"
     >
       <AlertCircle :size="28" />
-      <p class="text-sm font-semibold">Gagal memuat grafik</p>
+      <p class="text-sm font-semibold">{{ localeStore.t('chart.loadFailed') }}</p>
       <p class="text-xs font-mono text-obs-text-muted">{{ error }}</p>
     </div>
 
@@ -361,14 +363,14 @@ const endpointChartOptions = computed(() => {
       class="h-[320px] flex flex-col items-center justify-center text-center text-obs-text-muted gap-2"
     >
       <BarChart3 :size="32" class="text-obs-text-muted/60" />
-      <span class="text-sm font-medium text-obs-text-secondary">Belum ada metrik historis pada rentang waktu ini</span>
-      <span class="text-xs font-mono">Collector sedang melakukan polling sesuai jadwal target.</span>
+      <span class="text-sm font-medium text-obs-text-secondary">{{ localeStore.t('chart.emptyTitle') }}</span>
+      <span class="text-xs font-mono">{{ localeStore.t('chart.emptyDesc') }}</span>
     </div>
 
     <!-- Server: Dual Panel (Compute/Storage % + Network/Latency) -->
     <div v-else-if="isServerType" class="grid grid-cols-1 xl:grid-cols-2 gap-6">
       <div class="p-4 rounded-panel bg-obs-bg/50 border border-obs-border">
-        <div class="text-xs font-semibold text-obs-text mb-2">Compute &amp; Storage (%)</div>
+        <div class="text-xs font-semibold text-obs-text mb-2">{{ localeStore.t('chart.computePanelTitle') }}</div>
         <VueApexCharts
           type="area"
           height="290"
@@ -378,7 +380,7 @@ const endpointChartOptions = computed(() => {
       </div>
 
       <div class="p-4 rounded-panel bg-obs-bg/50 border border-obs-border">
-        <div class="text-xs font-semibold text-obs-text mb-2">Network &amp; Response Time</div>
+        <div class="text-xs font-semibold text-obs-text mb-2">{{ localeStore.t('chart.netLatencyPanelTitle') }}</div>
         <VueApexCharts
           type="area"
           height="290"

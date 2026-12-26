@@ -1,6 +1,9 @@
 <script setup>
 import { computed } from 'vue'
 import { ShieldCheck, Gauge, Cpu, HardDrive, Globe, Clock } from 'lucide-vue-next'
+import { useLocaleStore } from '../stores/locale'
+
+const localeStore = useLocaleStore()
 
 const props = defineProps({
   stats: { type: Object, default: null },
@@ -60,7 +63,7 @@ const availabilityPct = computed(() => {
     <!-- KPI 1: Availability / SLA -->
     <div class="obs-card p-4 sm:p-5 flex flex-col justify-between">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-medium text-obs-text-secondary">Availability (SLA)</span>
+        <span class="text-xs font-medium text-obs-text-secondary">{{ localeStore.t('statCard.availabilityTitle') }}</span>
         <div class="w-7 h-7 rounded-lg bg-electric-soft border border-electric-border text-electric flex items-center justify-center shrink-0">
           <ShieldCheck :size="15" />
         </div>
@@ -90,7 +93,7 @@ const availabilityPct = computed(() => {
           ></div>
         </div>
         <div class="flex items-center justify-between text-[11px] font-mono text-obs-text-muted">
-          <span>Periode aktif</span>
+          <span>{{ localeStore.t('statCard.activePeriod') }}</span>
           <span class="uppercase">{{ stats?.time_range || '1h' }}</span>
         </div>
       </div>
@@ -99,7 +102,7 @@ const availabilityPct = computed(() => {
     <!-- KPI 2: Response Time / Latency -->
     <div class="obs-card p-4 sm:p-5 flex flex-col justify-between">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-medium text-obs-text-secondary">Response Time</span>
+        <span class="text-xs font-medium text-obs-text-secondary">{{ localeStore.t('statCard.responseTimeTitle') }}</span>
         <div class="w-7 h-7 rounded-lg bg-mint-soft border border-mint-border text-mint flex items-center justify-center shrink-0">
           <Gauge :size="15" />
         </div>
@@ -124,9 +127,9 @@ const availabilityPct = computed(() => {
       </div>
 
       <div class="mt-3 flex items-center justify-between text-[11px] font-mono text-obs-text-muted">
-        <span>Trend 1 jam terakhir</span>
-        <span v-if="stats?.current_latency_ms >= 600" class="text-amberObs">High</span>
-        <span v-else-if="stats?.current_latency_ms > 0" class="text-mint">Normal</span>
+        <span>{{ localeStore.t('statCard.trend1h') }}</span>
+        <span v-if="stats?.current_latency_ms >= 600" class="text-amberObs">{{ localeStore.t('common.high') }}</span>
+        <span v-else-if="stats?.current_latency_ms > 0" class="text-mint">{{ localeStore.t('common.normal') }}</span>
         <span v-else>--</span>
       </div>
     </div>
@@ -135,7 +138,7 @@ const availabilityPct = computed(() => {
     <div class="obs-card p-4 sm:p-5 flex flex-col justify-between">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-medium text-obs-text-secondary">
-          {{ isServer ? 'Compute Load' : 'Protocol Status' }}
+          {{ isServer ? localeStore.t('statCard.computeLoad') : localeStore.t('statCard.protocolStatus') }}
         </span>
         <div class="w-7 h-7 rounded-lg bg-obs-elevated border border-obs-border text-obs-text-secondary flex items-center justify-center shrink-0">
           <Cpu v-if="isServer" :size="15" />
@@ -206,7 +209,7 @@ const availabilityPct = computed(() => {
     <div class="obs-card p-4 sm:p-5 flex flex-col justify-between">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-medium text-obs-text-secondary">
-          {{ isServer ? 'Disk Storage' : 'Target Cadence' }}
+          {{ isServer ? localeStore.t('statCard.diskStorage') : localeStore.t('statCard.targetCadence') }}
         </span>
         <div class="w-7 h-7 rounded-lg bg-obs-elevated border border-obs-border text-obs-text-secondary flex items-center justify-center shrink-0">
           <HardDrive v-if="isServer" :size="15" />
@@ -222,7 +225,7 @@ const availabilityPct = computed(() => {
           >
             {{ stats ? (stats.disk_pct || 0).toFixed(1) + '%' : '--' }}
           </div>
-          <span class="text-[11px] font-mono text-obs-text-muted">Root /</span>
+          <span class="text-[11px] font-mono text-obs-text-muted">{{ localeStore.t('statCard.rootLabel') }}</span>
         </div>
 
         <div class="mt-3 space-y-1.5">
@@ -234,7 +237,7 @@ const availabilityPct = computed(() => {
             ></div>
           </div>
           <div class="text-[11px] font-mono text-obs-text-muted">
-            Ambang warning 80% · critical 95%
+            {{ localeStore.t('statCard.thresholdHint') }}
           </div>
         </div>
       </div>
@@ -244,7 +247,7 @@ const availabilityPct = computed(() => {
           {{ target?.polling_interval || 60 }}s
         </div>
         <div class="mt-3 text-[11px] font-mono text-obs-text-muted truncate">
-          {{ stats?.uptime_duration || 'Menunggu data uptime' }}
+          {{ stats?.uptime_duration || localeStore.t('statCard.waitingUptime') }}
         </div>
       </div>
     </div>

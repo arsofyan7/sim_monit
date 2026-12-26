@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { Send, X, Check, ExternalLink } from 'lucide-vue-next'
 import { useAuthStore } from '../stores/auth'
 import { useMonitorStore } from '../stores/monitor'
+import { useLocaleStore } from '../stores/locale'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
@@ -12,6 +13,7 @@ const emit = defineEmits(['close'])
 
 const authStore = useAuthStore()
 const monitorStore = useMonitorStore()
+const localeStore = useLocaleStore()
 
 const isLoading = ref(false)
 const isSaving = ref(false)
@@ -113,7 +115,7 @@ async function handleTestNotification() {
   if (!form.value.telegram_bot_token) {
     testResult.value = {
       success: false,
-      message: 'Harap masukkan Telegram Bot Token terlebih dahulu.',
+      message: localeStore.t('telegramModal.errMissingToken'),
     }
     return
   }
@@ -133,7 +135,7 @@ async function handleTestNotification() {
   if (!chatIDToTest) {
     testResult.value = {
       success: false,
-      message: 'Harap tentukan Chat ID penerima sebelum melakukan tes.',
+      message: localeStore.t('telegramModal.errMissingChatId'),
     }
     return
   }
@@ -158,18 +160,18 @@ async function handleTestNotification() {
     if (!res.ok) {
       testResult.value = {
         success: false,
-        message: data.error || 'Pengujian gagal dikirim ke Telegram.',
+        message: data.error || localeStore.t('telegramModal.errTestFailed'),
       }
     } else {
       testResult.value = {
         success: true,
-        message: `Pesan tes berhasil dikirim ke Chat ID: ${chatIDToTest}.`,
+        message: localeStore.t('telegramModal.testSuccessMsg', { chatId: chatIDToTest }),
       }
     }
   } catch (err) {
     testResult.value = {
       success: false,
-      message: 'Gagal menghubungi server: ' + err.message,
+      message: localeStore.t('telegramModal.errContactServer') + err.message,
     }
   } finally {
     isTesting.value = false
@@ -191,16 +193,16 @@ async function handleTestNotification() {
             <Send :size="17" />
           </div>
           <div>
-            <h2 class="text-base font-display font-bold text-obs-text">Notifikasi Telegram</h2>
+            <h2 class="text-base font-display font-bold text-obs-text">{{ localeStore.t('telegramModal.title') }}</h2>
             <p class="text-xs font-mono text-obs-text-muted mt-0.5">
-              Alert instan saat target OFFLINE dan kembali ONLINE
+              {{ localeStore.t('telegramModal.subtitle') }}
             </p>
           </div>
         </div>
         <button
           @click="emit('close')"
           class="p-1.5 rounded-lg text-obs-text-secondary hover:text-obs-text hover:bg-obs-elevated"
-          aria-label="Tutup modal"
+          :aria-label="localeStore.t('targetModal.closeAria')"
         >
           <X :size="18" />
         </button>
@@ -209,7 +211,7 @@ async function handleTestNotification() {
       <!-- Loading -->
       <div v-if="isLoading" class="py-12 flex flex-col items-center justify-center text-obs-text-muted gap-2">
         <div class="w-6 h-6 rounded-full border-2 border-obs-border border-t-electric animate-spin"></div>
-        <span class="text-xs font-mono">Memuat konfigurasi...</span>
+        <span class="text-xs font-mono">{{ localeStore.t('telegramModal.loading') }}</span>
       </div>
 
       <!-- Body -->
@@ -218,7 +220,7 @@ async function handleTestNotification() {
         <div class="p-4 rounded-panel bg-obs-bg border border-obs-border flex items-center justify-between gap-4">
           <div class="space-y-0.5">
             <div class="text-sm font-semibold text-obs-text flex items-center gap-2">
-              Aktifkan Alert Telegram
+              {{ localeStore.t('telegramModal.enableTitle') }}
               <span
                 class="px-2 py-0.5 text-[10px] font-mono rounded-full uppercase border"
                 :class="
@@ -227,11 +229,11 @@ async function handleTestNotification() {
                     : 'bg-obs-surface text-obs-text-muted border-obs-border'
                 "
               >
-                {{ form.telegram_enabled ? 'Aktif' : 'Non-Aktif' }}
+                {{ form.telegram_enabled ? localeStore.t('telegramModal.statusActive') : localeStore.t('telegramModal.statusInactive') }}
               </span>
             </div>
             <p class="text-xs font-mono text-obs-text-muted">
-              Kirim alert otomatis saat terjadi transisi status target
+              {{ localeStore.t('telegramModal.enableDesc') }}
             </p>
           </div>
 
@@ -245,7 +247,7 @@ async function handleTestNotification() {
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
             <label class="block text-xs font-mono uppercase text-obs-text-secondary font-semibold">
-              Telegram Bot Token
+              {{ localeStore.t('telegramModal.botTokenLabel') }}
             </label>
             <a
               href="https://t.me/BotFather"
@@ -253,7 +255,7 @@ async function handleTestNotification() {
               rel="noopener noreferrer"
               class="text-[11px] text-electric hover:underline font-mono inline-flex items-center gap-1"
             >
-              Buat bot di @BotFather <ExternalLink :size="11" />
+              {{ localeStore.t('telegramModal.createBotLink') }} <ExternalLink :size="11" />
             </a>
           </div>
 
@@ -273,14 +275,14 @@ async function handleTestNotification() {
             </button>
           </div>
           <p class="text-[11px] text-obs-text-muted font-mono">
-            Token disimpan aman di database lokal dan di-mask saat dimuat ulang.
+            {{ localeStore.t('telegramModal.botTokenNote') }}
           </p>
         </div>
 
         <!-- Routing Mode -->
         <div class="space-y-2">
           <label class="block text-xs font-mono uppercase text-obs-text-secondary font-semibold">
-            Distribusi Chat ID
+            {{ localeStore.t('telegramModal.routingLabel') }}
           </label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label
@@ -293,9 +295,9 @@ async function handleTestNotification() {
             >
               <input type="radio" value="all" v-model="form.telegram_mode" class="mt-0.5 text-electric" />
               <div class="text-xs">
-                <div class="font-semibold text-obs-text mb-0.5">Global Chat ID</div>
+                <div class="font-semibold text-obs-text mb-0.5">{{ localeStore.t('telegramModal.globalTitle') }}</div>
                 <div class="text-obs-text-muted font-mono text-[11px] leading-relaxed">
-                  Satu Chat ID untuk seluruh target monitoring.
+                  {{ localeStore.t('telegramModal.globalDesc') }}
                 </div>
               </div>
             </label>
@@ -310,9 +312,9 @@ async function handleTestNotification() {
             >
               <input type="radio" value="per_target" v-model="form.telegram_mode" class="mt-0.5 text-electric" />
               <div class="text-xs">
-                <div class="font-semibold text-obs-text mb-0.5">Per-Target Routing</div>
+                <div class="font-semibold text-obs-text mb-0.5">{{ localeStore.t('telegramModal.perTargetTitle') }}</div>
                 <div class="text-obs-text-muted font-mono text-[11px] leading-relaxed">
-                  Chat ID berbeda untuk masing-masing target.
+                  {{ localeStore.t('telegramModal.perTargetDesc') }}
                 </div>
               </div>
             </label>
@@ -322,16 +324,16 @@ async function handleTestNotification() {
         <!-- Global Chat ID -->
         <div v-if="form.telegram_mode === 'all'" class="space-y-1.5 p-4 rounded-panel bg-obs-bg border border-obs-border">
           <label class="block text-xs font-mono uppercase text-obs-text-secondary font-semibold">
-            Global Telegram Chat ID
+            {{ localeStore.t('telegramModal.globalChatIdLabel') }}
           </label>
           <input
             type="text"
             v-model="form.telegram_chat_id"
-            placeholder="Contoh: -1001234567890 (Grup) atau 12345678 (Akun)"
+            :placeholder="localeStore.t('telegramModal.globalChatIdPlaceholder')"
             class="w-full px-3.5 py-2 obs-input font-mono text-xs"
           />
           <p class="text-[11px] text-obs-text-muted font-mono leading-relaxed">
-            Pastikan bot sudah tergabung di grup/channel dan memiliki izin kirim pesan.
+            {{ localeStore.t('telegramModal.globalChatIdTip') }}
           </p>
         </div>
 
@@ -339,13 +341,13 @@ async function handleTestNotification() {
         <div v-else class="space-y-3 p-4 rounded-panel bg-obs-bg border border-obs-border">
           <div class="flex items-center justify-between">
             <label class="block text-xs font-mono uppercase text-obs-text-secondary font-semibold">
-              Mapping Chat ID Per-Target
+              {{ localeStore.t('telegramModal.perTargetListLabel') }}
             </label>
-            <span class="text-[11px] font-mono text-obs-text-muted">{{ monitorStore.targets.length }} Target</span>
+            <span class="text-[11px] font-mono text-obs-text-muted">{{ monitorStore.targets.length }} {{ localeStore.t('telegramModal.targetsCount') }}</span>
           </div>
 
           <div v-if="monitorStore.targets.length === 0" class="text-center py-6 text-obs-text-muted font-mono text-xs">
-            Belum ada target yang dibuat di SIM_MONIT.
+            {{ localeStore.t('telegramModal.noTargets') }}
           </div>
 
           <div v-else class="space-y-2 max-h-56 overflow-y-auto pr-1">
@@ -373,7 +375,7 @@ async function handleTestNotification() {
                   type="text"
                   v-model="form.target_mappings[target.id].chat_id"
                   :disabled="!form.target_mappings[target.id].enabled"
-                  placeholder="Chat ID (misal: -100123456789)"
+                  :placeholder="localeStore.t('telegramModal.chatIdPlaceholder')"
                   class="w-full px-3 py-1.5 obs-input font-mono text-xs disabled:opacity-40"
                 />
               </div>
@@ -395,7 +397,7 @@ async function handleTestNotification() {
 
         <div v-if="saveSuccess" class="p-3 rounded-control border bg-mint-soft border-mint-border text-mint text-xs font-mono flex items-center gap-2">
           <Check :size="15" />
-          Pengaturan notifikasi Telegram berhasil disimpan.
+          {{ localeStore.t('telegramModal.saveSuccessMsg') }}
         </div>
       </div>
 
@@ -408,12 +410,12 @@ async function handleTestNotification() {
           class="w-full sm:w-auto px-4 py-2 obs-btn-secondary text-xs flex items-center justify-center gap-2 disabled:opacity-50"
         >
           <Send :size="13" class="text-electric" />
-          {{ isTesting ? 'Mengirim tes...' : 'Test Kirim Pesan' }}
+          {{ isTesting ? localeStore.t('telegramModal.testingBtn') : localeStore.t('telegramModal.testBtn') }}
         </button>
 
         <div class="w-full sm:w-auto flex items-center gap-2 justify-end">
           <button type="button" @click="emit('close')" class="px-4 py-2 obs-btn-secondary text-xs">
-            Tutup
+            {{ localeStore.t('common.close') }}
           </button>
           <button
             type="button"
@@ -421,7 +423,7 @@ async function handleTestNotification() {
             :disabled="isSaving"
             class="px-5 py-2 obs-btn-primary text-xs disabled:opacity-50"
           >
-            {{ isSaving ? 'Menyimpan...' : 'Simpan Pengaturan' }}
+            {{ isSaving ? localeStore.t('common.saving') : localeStore.t('telegramModal.saveBtn') }}
           </button>
         </div>
       </div>

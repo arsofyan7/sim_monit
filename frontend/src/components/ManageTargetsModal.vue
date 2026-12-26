@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { X, Plus, Pencil, Trash2, SlidersHorizontal } from 'lucide-vue-next'
 import { useMonitorStore } from '../stores/monitor'
+import { useLocaleStore } from '../stores/locale'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
@@ -10,6 +11,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'openCreate', 'openEdit'])
 
 const monitorStore = useMonitorStore()
+const localeStore = useLocaleStore()
 
 const targetToDelete = ref(null)
 const purgeHistory = ref(false)
@@ -48,9 +50,9 @@ async function confirmDelete() {
             <SlidersHorizontal :size="17" />
           </div>
           <div>
-            <h2 class="text-base font-display font-bold text-obs-text">Kelola Target Monitoring</h2>
+            <h2 class="text-base font-display font-bold text-obs-text">{{ localeStore.t('manageModal.title') }}</h2>
             <p class="text-xs font-mono text-obs-text-muted mt-0.5">
-              Daftar server, website, API, dan database yang dipantau
+              {{ localeStore.t('manageModal.subtitle') }}
             </p>
           </div>
         </div>
@@ -60,12 +62,12 @@ async function confirmDelete() {
             @click="emit('openCreate')"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 obs-btn-primary text-xs"
           >
-            <Plus :size="14" /> Tambah Target
+            <Plus :size="14" /> {{ localeStore.t('manageModal.addTarget') }}
           </button>
           <button
             @click="emit('close')"
             class="p-1.5 rounded-lg text-obs-text-secondary hover:text-obs-text hover:bg-obs-elevated"
-            aria-label="Tutup modal"
+            :aria-label="localeStore.t('targetModal.closeAria')"
           >
             <X :size="18" />
           </button>
@@ -77,18 +79,18 @@ async function confirmDelete() {
         <table class="w-full text-left text-xs">
           <thead>
             <tr class="border-b border-obs-border text-obs-text-muted font-mono uppercase text-[11px]">
-              <th class="py-3 px-3 font-medium">Nama Target</th>
-              <th class="py-3 px-3 font-medium">Tipe</th>
-              <th class="py-3 px-3 font-medium">Host / Endpoint</th>
-              <th class="py-3 px-3 font-medium">Interval</th>
-              <th class="py-3 px-3 font-medium">Status</th>
-              <th class="py-3 px-3 text-right font-medium">Aksi</th>
+              <th class="py-3 px-3 font-medium">{{ localeStore.t('manageModal.colName') }}</th>
+              <th class="py-3 px-3 font-medium">{{ localeStore.t('manageModal.colType') }}</th>
+              <th class="py-3 px-3 font-medium">{{ localeStore.t('manageModal.colHost') }}</th>
+              <th class="py-3 px-3 font-medium">{{ localeStore.t('manageModal.colInterval') }}</th>
+              <th class="py-3 px-3 font-medium">{{ localeStore.t('manageModal.colStatus') }}</th>
+              <th class="py-3 px-3 text-right font-medium">{{ localeStore.t('manageModal.colAction') }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-obs-border/70 font-mono">
             <tr v-if="monitorStore.targets.length === 0">
               <td colspan="6" class="py-10 text-center text-obs-text-muted">
-                Belum ada target monitoring. Klik "Tambah Target" untuk memulai.
+                {{ localeStore.t('manageModal.empty') }}
               </td>
             </tr>
             <tr
@@ -135,16 +137,16 @@ async function confirmDelete() {
                   <button
                     @click="emit('openEdit', t)"
                     class="p-1.5 rounded-lg bg-obs-bg border border-obs-border text-obs-text-secondary hover:text-electric hover:border-electric-border transition"
-                    title="Edit Target"
-                    aria-label="Edit Target"
+                    :title="localeStore.t('manageModal.editAria')"
+                    :aria-label="localeStore.t('manageModal.editAria')"
                   >
                     <Pencil :size="13" />
                   </button>
                   <button
                     @click="promptDelete(t)"
                     class="p-1.5 rounded-lg bg-obs-bg border border-obs-border text-obs-text-secondary hover:text-coral hover:border-coral-border transition"
-                    title="Hapus Target"
-                    aria-label="Hapus Target"
+                    :title="localeStore.t('manageModal.deleteAria')"
+                    :aria-label="localeStore.t('manageModal.deleteAria')"
                   >
                     <Trash2 :size="13" />
                   </button>
@@ -158,27 +160,27 @@ async function confirmDelete() {
       <!-- Delete Confirmation -->
       <div v-if="targetToDelete" class="mt-4 p-4 rounded-panel bg-coral-soft border border-coral-border">
         <div class="text-sm font-semibold text-coral">
-          Hapus target "{{ targetToDelete.name }}"?
+          {{ localeStore.t('manageModal.confirmTitle', { name: targetToDelete.name }) }}
         </div>
         <p class="text-xs text-obs-text-secondary mt-1">
-          Aksi ini akan menghentikan background collector untuk target tersebut.
+          {{ localeStore.t('manageModal.confirmDesc') }}
         </p>
 
         <label class="flex items-center gap-2 mt-2.5 text-xs font-mono text-obs-text cursor-pointer">
           <input type="checkbox" v-model="purgeHistory" class="rounded bg-obs-bg border-obs-border text-coral focus:ring-0" />
-          Hapus seluruh data riwayat &amp; metrics historis (Raw, Hourly, Daily)
+          {{ localeStore.t('manageModal.purgeLabel') }}
         </label>
 
         <div class="flex items-center justify-end gap-2 mt-3">
           <button @click="targetToDelete = null" class="px-3 py-1.5 obs-btn-secondary text-xs">
-            Batal
+            {{ localeStore.t('common.cancel') }}
           </button>
           <button
             @click="confirmDelete"
             :disabled="isDeleting"
             class="px-3.5 py-1.5 rounded-control bg-coral text-white text-xs font-semibold hover:brightness-110 transition disabled:opacity-50"
           >
-            {{ isDeleting ? 'Menghapus...' : 'Ya, Hapus Target' }}
+            {{ isDeleting ? localeStore.t('common.deleting') : localeStore.t('manageModal.confirmDeleteBtn') }}
           </button>
         </div>
       </div>

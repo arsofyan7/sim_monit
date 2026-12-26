@@ -1,6 +1,9 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { Network, Search, X } from 'lucide-vue-next'
+import { useLocaleStore } from '../stores/locale'
+
+const localeStore = useLocaleStore()
 
 const props = defineProps({
   portMatrix: { type: Array, default: () => [] },
@@ -76,13 +79,13 @@ const filteredServices = computed(() => {
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h3 class="text-sm font-display font-bold text-obs-text">Service &amp; Port Health</h3>
+            <h3 class="text-sm font-display font-bold text-obs-text">{{ localeStore.t('serviceMatrix.title') }}</h3>
             <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-obs-bg text-obs-text-secondary border border-obs-border tabular-nums">
               {{ portMatrix.length }}
             </span>
           </div>
           <p class="text-xs text-obs-text-muted mt-0.5">
-            Status probe socket aktual per layanan &amp; port
+            {{ localeStore.t('serviceMatrix.subtitle') }}
           </p>
         </div>
       </div>
@@ -91,9 +94,9 @@ const filteredServices = computed(() => {
       <div v-if="portMatrix.length > 0" class="inline-flex rounded-control bg-obs-bg border border-obs-border p-0.5 text-[11px] font-mono self-start sm:self-auto">
         <button
           v-for="f in [
-            { id: 'all', label: 'Semua' },
-            { id: 'healthy', label: 'Healthy' },
-            { id: 'down', label: 'Bermasalah' },
+            { id: 'all', label: localeStore.t('serviceMatrix.filterAll') },
+            { id: 'healthy', label: localeStore.t('serviceMatrix.filterHealthy') },
+            { id: 'down', label: localeStore.t('serviceMatrix.filterDown') },
           ]"
           :key="f.id"
           @click="statusFilter = f.id"
@@ -115,7 +118,7 @@ const filteredServices = computed(() => {
       <input
         v-model="searchQuery"
         type="text"
-        placeholder="Cari nama service atau nomor port..."
+        :placeholder="localeStore.t('serviceMatrix.searchPlaceholder')"
         class="w-full pl-8 pr-3 py-1.5 text-xs obs-input font-mono"
       />
     </div>
@@ -126,24 +129,24 @@ const filteredServices = computed(() => {
         v-if="portMatrix.length === 0"
         class="flex-1 py-10 flex flex-col items-center justify-center text-center text-obs-text-muted text-xs font-mono"
       >
-        Tidak ada port matrix yang terdeteksi untuk target ini.
+        {{ localeStore.t('serviceMatrix.empty') }}
       </div>
 
       <div
         v-else-if="filteredServices.length === 0"
         class="flex-1 py-10 flex flex-col items-center justify-center text-center text-obs-text-muted text-xs font-mono"
       >
-        Tidak ada service yang cocok dengan filter.
+        {{ localeStore.t('serviceMatrix.noMatch') }}
       </div>
 
       <div v-else class="overflow-x-auto max-h-[320px] overflow-y-auto">
         <table class="w-full text-left text-xs">
           <thead class="sticky top-0 bg-obs-surface border-b border-obs-border text-[11px] font-mono uppercase text-obs-text-muted">
             <tr>
-              <th class="py-2.5 pr-3 font-medium">Service</th>
-              <th class="py-2.5 px-2 font-medium">Port</th>
-              <th class="py-2.5 px-2 font-medium">Status</th>
-              <th class="py-2.5 pl-2 text-right font-medium">Latency</th>
+              <th class="py-2.5 pr-3 font-medium">{{ localeStore.t('serviceMatrix.colService') }}</th>
+              <th class="py-2.5 px-2 font-medium">{{ localeStore.t('serviceMatrix.colPort') }}</th>
+              <th class="py-2.5 px-2 font-medium">{{ localeStore.t('serviceMatrix.colStatus') }}</th>
+              <th class="py-2.5 pl-2 text-right font-medium">{{ localeStore.t('serviceMatrix.colLatency') }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-obs-border/70">
@@ -187,12 +190,12 @@ const filteredServices = computed(() => {
         <div class="flex items-center justify-between pb-3 border-b border-obs-border">
           <div>
             <h4 class="text-sm font-display font-bold text-obs-text">{{ selectedService.name }}</h4>
-            <p class="text-xs font-mono text-obs-text-muted">Detail Service Probe</p>
+            <p class="text-xs font-mono text-obs-text-muted">{{ localeStore.t('serviceMatrix.detailTitle') }}</p>
           </div>
           <button
             @click="selectedService = null"
             class="p-1.5 rounded-lg text-obs-text-secondary hover:text-obs-text hover:bg-obs-surface"
-            aria-label="Tutup detail"
+            :aria-label="localeStore.t('serviceMatrix.closeDetail')"
           >
             <X :size="16" />
           </button>
@@ -200,11 +203,11 @@ const filteredServices = computed(() => {
 
         <dl class="mt-4 space-y-3 text-xs font-mono">
           <div class="flex justify-between">
-            <dt class="text-obs-text-muted">Port</dt>
+            <dt class="text-obs-text-muted">{{ localeStore.t('serviceMatrix.colPort') }}</dt>
             <dd class="text-obs-text font-semibold tabular-nums">{{ selectedService.port }}</dd>
           </div>
           <div class="flex justify-between items-center">
-            <dt class="text-obs-text-muted">Status Probe</dt>
+            <dt class="text-obs-text-muted">{{ localeStore.t('serviceMatrix.probeStatus') }}</dt>
             <dd>
               <span
                 class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-semibold"
@@ -216,7 +219,7 @@ const filteredServices = computed(() => {
             </dd>
           </div>
           <div class="flex justify-between">
-            <dt class="text-obs-text-muted">Response Latency</dt>
+            <dt class="text-obs-text-muted">{{ localeStore.t('serviceMatrix.responseLatency') }}</dt>
             <dd class="text-obs-text font-semibold tabular-nums">{{ formatLatency(selectedService) }}</dd>
           </div>
         </dl>

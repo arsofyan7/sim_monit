@@ -2,6 +2,7 @@
 import { ref, watch, reactive } from 'vue'
 import { X, Activity } from 'lucide-vue-next'
 import { useMonitorStore } from '../stores/monitor'
+import { useLocaleStore } from '../stores/locale'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
@@ -11,6 +12,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'saved'])
 
 const monitorStore = useMonitorStore()
+const localeStore = useLocaleStore()
 
 const isSubmitting = ref(false)
 const isTesting = ref(false)
@@ -206,16 +208,16 @@ async function handleSubmit() {
         <div>
           <h2 class="text-base font-display font-bold text-obs-text flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-mint"></span>
-            {{ targetToEdit ? 'Edit Target Monitoring' : 'Tambah Target Monitoring' }}
+            {{ targetToEdit ? localeStore.t('targetModal.editTitle') : localeStore.t('targetModal.createTitle') }}
           </h2>
           <p class="text-xs font-mono text-obs-text-muted mt-0.5">
-            Konfigurasi parameter agentless polling collector
+            {{ localeStore.t('targetModal.subtitle') }}
           </p>
         </div>
         <button
           @click="emit('close')"
           class="p-1.5 rounded-lg text-obs-text-secondary hover:text-obs-text hover:bg-obs-elevated"
-          aria-label="Tutup modal"
+          :aria-label="localeStore.t('targetModal.closeAria')"
         >
           <X :size="18" />
         </button>
@@ -227,26 +229,26 @@ async function handleSubmit() {
         </div>
 
         <div>
-          <label class="block text-xs font-mono uppercase text-obs-text-secondary mb-1">Nama Target</label>
+          <label class="block text-xs font-mono uppercase text-obs-text-secondary mb-1">{{ localeStore.t('targetModal.targetName') }}</label>
           <input
             v-model="form.name"
             required
             type="text"
-            placeholder="misal: Server DB Prod / Web Portal"
+            :placeholder="localeStore.t('targetModal.targetNamePlaceholder')"
             class="w-full px-3.5 py-2 obs-input text-sm"
           />
         </div>
 
         <div>
-          <label class="block text-xs font-mono uppercase text-obs-text-secondary mb-1.5">Tipe Target</label>
+          <label class="block text-xs font-mono uppercase text-obs-text-secondary mb-1.5">{{ localeStore.t('targetModal.targetType') }}</label>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button
               type="button"
               v-for="t in [
-                { id: 'website', label: 'Website', sub: 'HTTP/HTTPS' },
-                { id: 'api', label: 'API Endpoint', sub: 'REST / Headers' },
-                { id: 'server', label: 'Server Linux', sub: 'SSH Agentless' },
-                { id: 'database', label: 'Database', sub: 'TCP Probe' },
+                { id: 'website', label: localeStore.t('targetModal.typeWebsite'), sub: 'HTTP/HTTPS' },
+                { id: 'api', label: localeStore.t('targetModal.typeApi'), sub: 'REST / Headers' },
+                { id: 'server', label: localeStore.t('targetModal.typeServer'), sub: 'SSH Agentless' },
+                { id: 'database', label: localeStore.t('targetModal.typeDatabase'), sub: 'TCP Probe' },
               ]"
               :key="t.id"
               @click="handleTypeChange(t.id)"
@@ -266,7 +268,7 @@ async function handleSubmit() {
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="sm:col-span-2">
             <label class="block text-xs font-mono uppercase text-obs-text-secondary mb-1">
-              {{ form.type === 'website' || form.type === 'api' ? 'URL Target' : 'Host / IP Address' }}
+              {{ form.type === 'website' || form.type === 'api' ? localeStore.t('targetModal.urlLabel') : localeStore.t('targetModal.hostLabel') }}
             </label>
             <input
               v-model="form.host"
@@ -277,7 +279,7 @@ async function handleSubmit() {
             />
           </div>
           <div>
-            <label class="block text-xs font-mono uppercase text-obs-text-secondary mb-1">Port</label>
+            <label class="block text-xs font-mono uppercase text-obs-text-secondary mb-1">{{ localeStore.t('targetModal.portLabel') }}</label>
             <input
               v-model="form.port"
               type="number"
@@ -288,19 +290,19 @@ async function handleSubmit() {
 
         <!-- SSH Config -->
         <div v-if="form.type === 'server'" class="p-4 rounded-panel bg-obs-bg border border-obs-border space-y-3">
-          <div class="text-xs font-mono text-electric font-semibold uppercase">Kredensial SSH (Agentless)</div>
+          <div class="text-xs font-mono text-electric font-semibold uppercase">{{ localeStore.t('targetModal.sshSectionTitle') }}</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs text-obs-text-secondary mb-1">Username SSH</label>
+              <label class="block text-xs text-obs-text-secondary mb-1">{{ localeStore.t('targetModal.sshUsername') }}</label>
               <input v-model="form.config.username" type="text" placeholder="root" class="w-full px-3 py-1.5 obs-input text-sm font-mono" />
             </div>
             <div>
-              <label class="block text-xs text-obs-text-secondary mb-1">Password SSH</label>
+              <label class="block text-xs text-obs-text-secondary mb-1">{{ localeStore.t('targetModal.sshPassword') }}</label>
               <input v-model="form.config.password" type="password" placeholder="••••••••" class="w-full px-3 py-1.5 obs-input text-sm font-mono" />
             </div>
           </div>
           <div>
-            <label class="block text-xs text-obs-text-secondary mb-1">SSH Private Key (Opsional)</label>
+            <label class="block text-xs text-obs-text-secondary mb-1">{{ localeStore.t('targetModal.sshPrivateKey') }}</label>
             <textarea
               v-model="form.config.private_key"
               rows="2"
@@ -314,11 +316,11 @@ async function handleSubmit() {
         <div v-if="form.type === 'website' || form.type === 'api'" class="p-4 rounded-panel bg-obs-bg border border-obs-border space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs text-obs-text-secondary mb-1">Expected Status Code</label>
+              <label class="block text-xs text-obs-text-secondary mb-1">{{ localeStore.t('targetModal.expectedStatusCode') }}</label>
               <input v-model="form.config.expected_status_code" type="number" placeholder="200" class="w-full px-3 py-1.5 obs-input text-sm font-mono" />
             </div>
             <div v-if="form.type === 'api'">
-              <label class="block text-xs text-obs-text-secondary mb-1">HTTP Method</label>
+              <label class="block text-xs text-obs-text-secondary mb-1">{{ localeStore.t('targetModal.httpMethod') }}</label>
               <select v-model="form.config.method" class="w-full px-3 py-1.5 obs-input text-sm font-mono">
                 <option value="GET">GET</option>
                 <option value="POST">POST</option>
@@ -330,14 +332,14 @@ async function handleSubmit() {
 
           <div v-if="form.type === 'api'">
             <div class="flex items-center justify-between mb-1.5">
-              <label class="text-xs text-obs-text-secondary">Request Headers</label>
+              <label class="text-xs text-obs-text-secondary">{{ localeStore.t('targetModal.requestHeaders') }}</label>
               <button @click="addHeader" type="button" class="text-[11px] text-electric hover:underline font-mono">
-                + Tambah Header
+                {{ localeStore.t('targetModal.addHeader') }}
               </button>
             </div>
             <div v-for="(h, idx) in headerList" :key="idx" class="flex gap-2 mb-2">
-              <input v-model="h.key" type="text" placeholder="Key (e.g. Authorization)" class="w-1/2 px-2.5 py-1 text-xs obs-input font-mono" />
-              <input v-model="h.value" type="text" placeholder="Value (e.g. Bearer token)" class="w-1/2 px-2.5 py-1 text-xs obs-input font-mono" />
+              <input v-model="h.key" type="text" :placeholder="localeStore.t('targetModal.headerKeyPlaceholder')" class="w-1/2 px-2.5 py-1 text-xs obs-input font-mono" />
+              <input v-model="h.value" type="text" :placeholder="localeStore.t('targetModal.headerValuePlaceholder')" class="w-1/2 px-2.5 py-1 text-xs obs-input font-mono" />
               <button @click="removeHeader(idx)" type="button" class="px-2 text-obs-text-muted hover:text-coral">&times;</button>
             </div>
           </div>
@@ -345,7 +347,7 @@ async function handleSubmit() {
 
         <!-- Polling Interval -->
         <div>
-          <label class="block text-xs font-mono uppercase text-obs-text-secondary mb-1.5">Polling Interval</label>
+          <label class="block text-xs font-mono uppercase text-obs-text-secondary mb-1.5">{{ localeStore.t('targetModal.pollingInterval') }}</label>
           <div class="grid grid-cols-4 gap-2">
             <button
               type="button"
@@ -359,7 +361,7 @@ async function handleSubmit() {
                   : 'bg-obs-bg border-obs-border text-obs-text-secondary hover:border-obs-border-strong'
               "
             >
-              {{ sec < 60 ? `${sec} detik` : `${sec / 60} menit` }}
+              {{ sec < 60 ? `${sec} ${localeStore.t('common.secondUnit')}` : `${sec / 60} ${localeStore.t('common.minuteUnit')}` }}
             </button>
           </div>
         </div>
@@ -375,7 +377,7 @@ async function handleSubmit() {
           "
         >
           <div class="font-semibold flex items-center justify-between">
-            <span>{{ testResult.success ? 'Test Berhasil' : 'Test Gagal' }}</span>
+            <span>{{ testResult.success ? localeStore.t('targetModal.testSuccess') : localeStore.t('targetModal.testFailed') }}</span>
             <span v-if="testResult.latency_ms > 0">{{ testResult.latency_ms.toFixed(1) }} ms</span>
           </div>
           <div class="text-[11px] mt-0.5 text-obs-text">{{ testResult.message }}</div>
@@ -390,19 +392,19 @@ async function handleSubmit() {
             class="flex items-center justify-center gap-2 px-3.5 py-2 obs-btn-secondary text-xs font-mono disabled:opacity-50"
           >
             <Activity :size="14" class="text-electric" :class="{ 'animate-spin': isTesting }" />
-            {{ isTesting ? 'Testing...' : 'Test Connection' }}
+            {{ isTesting ? localeStore.t('targetModal.testing') : localeStore.t('targetModal.testConnection') }}
           </button>
 
           <div class="flex items-center justify-end gap-2">
             <button @click="emit('close')" type="button" class="px-4 py-2 obs-btn-secondary text-xs">
-              Batal
+              {{ localeStore.t('common.cancel') }}
             </button>
             <button
               type="submit"
               :disabled="isSubmitting"
               class="px-5 py-2 obs-btn-primary text-xs disabled:opacity-50"
             >
-              {{ isSubmitting ? 'Menyimpan...' : 'Simpan Target' }}
+              {{ isSubmitting ? localeStore.t('common.saving') : localeStore.t('targetModal.saveTarget') }}
             </button>
           </div>
         </div>

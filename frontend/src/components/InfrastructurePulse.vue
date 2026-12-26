@@ -1,6 +1,9 @@
 <script setup>
 import { computed } from 'vue'
 import { Server, Globe, Database, Webhook, Cpu } from 'lucide-vue-next'
+import { useLocaleStore } from '../stores/locale'
+
+const localeStore = useLocaleStore()
 
 const props = defineProps({
   targets: { type: Array, default: () => [] },
@@ -41,26 +44,26 @@ const activeTarget = computed(() =>
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-obs-border">
       <div>
         <div class="flex items-center gap-2">
-          <h3 class="text-sm font-display font-bold text-obs-text">Infrastructure Pulse</h3>
+          <h3 class="text-sm font-display font-bold text-obs-text">{{ localeStore.t('pulse.title') }}</h3>
           <span class="px-2 py-0.5 text-[10px] font-mono rounded-full bg-obs-bg text-obs-text-secondary border border-obs-border tabular-nums">
-            {{ targets.length }} Nodes
+            {{ targets.length }} {{ localeStore.t('pulse.nodes') }}
           </span>
         </div>
         <p class="text-xs text-obs-text-muted mt-0.5">
-          Peta status node aktual &amp; layanan terkait pada target terpilih. Klik node untuk berpindah target.
+          {{ localeStore.t('pulse.subtitle') }}
         </p>
       </div>
 
       <!-- Legend -->
       <div class="flex items-center gap-3 text-[11px] font-mono text-obs-text-secondary">
         <span class="inline-flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-mint"></span> Healthy
+          <span class="w-2 h-2 rounded-full bg-mint"></span> {{ localeStore.t('pulse.healthy') }}
         </span>
         <span class="inline-flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-amberObs"></span> Pending
+          <span class="w-2 h-2 rounded-full bg-amberObs"></span> {{ localeStore.t('pulse.pending') }}
         </span>
         <span class="inline-flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-coral"></span> Down
+          <span class="w-2 h-2 rounded-full bg-coral"></span> {{ localeStore.t('pulse.down') }}
         </span>
       </div>
     </div>
@@ -113,7 +116,7 @@ const activeTarget = computed(() =>
     <!-- Connected Sub-nodes (Actual Port Matrix Services for Active Target) -->
     <div v-if="activeTarget && portMatrix.length > 0" class="mt-4 pt-4 border-t border-obs-border">
       <div class="flex items-center gap-2 text-[11px] font-mono text-obs-text-muted mb-2.5">
-        <span>Layanan terdeteksi pada</span>
+        <span>{{ localeStore.t('pulse.detectedServicesOn') }}</span>
         <span class="text-obs-text font-semibold">{{ activeTarget.name }}</span>
       </div>
       <div class="flex flex-wrap gap-2">

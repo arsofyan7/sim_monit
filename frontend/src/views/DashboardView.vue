@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { Calendar, Plus, Server, Globe, ArrowRight } from 'lucide-vue-next'
 import { useMonitorStore } from '../stores/monitor'
 import { useAuthStore } from '../stores/auth'
+import { useLocaleStore } from '../stores/locale'
 import SidebarNavigation from '../components/SidebarNavigation.vue'
 import Topbar from '../components/Topbar.vue'
 import StatusBanner from '../components/StatusBanner.vue'
@@ -17,6 +18,7 @@ import TelegramAlertModal from '../components/TelegramAlertModal.vue'
 
 const monitorStore = useMonitorStore()
 const authStore = useAuthStore()
+const localeStore = useLocaleStore()
 
 // Navigation & Layout State
 const activeSection = ref('overview') // 'overview', 'servers', 'websites', 'services', 'incidents'
@@ -35,15 +37,15 @@ const isCustomDateModalOpen = ref(false)
 const customFrom = ref('')
 const customTo = ref('')
 
-const sectionTitles = {
-  overview: 'Overview',
-  servers: 'Servers',
-  websites: 'Websites & APIs',
-  services: 'Services & Ports',
-  incidents: 'Incidents',
-}
+const sectionTitles = computed(() => ({
+  overview: localeStore.t('nav.overview'),
+  servers: localeStore.t('nav.servers'),
+  websites: localeStore.t('nav.websites'),
+  services: localeStore.t('nav.services'),
+  incidents: localeStore.t('nav.incidents'),
+}))
 
-const currentSectionTitle = computed(() => sectionTitles[activeSection.value] || 'Overview')
+const currentSectionTitle = computed(() => sectionTitles.value[activeSection.value] || localeStore.t('nav.overview'))
 
 const portMatrix = computed(() =>
   monitorStore.stats?.port_matrix || monitorStore.stats?.portMatrix || []
@@ -195,17 +197,17 @@ function applyCustomDateRange() {
             <Server :size="26" />
           </div>
           <h2 class="text-lg font-display font-bold text-obs-text mb-2">
-            Belum ada target yang dipantau
+            {{ localeStore.t('dashboard.emptyTitle') }}
           </h2>
           <p class="text-xs sm:text-sm text-obs-text-secondary max-w-md mx-auto mb-6 leading-relaxed">
-            Tambahkan server Linux (SSH), website, REST API endpoint, atau database untuk mulai memantau availability dan performa secara agentless.
+            {{ localeStore.t('dashboard.emptyDesc') }}
           </p>
           <button
             @click="openCreateModal"
             class="inline-flex items-center gap-2 px-5 py-2.5 obs-btn-primary text-xs sm:text-sm"
           >
             <Plus :size="16" />
-            Tambah Target Monitoring
+            {{ localeStore.t('dashboard.addTargetBtn') }}
           </button>
         </div>
 
@@ -226,7 +228,7 @@ function applyCustomDateRange() {
                 </div>
                 <p class="text-xs font-mono text-obs-text-muted mt-1 truncate">
                   {{ monitorStore.selectedTarget?.host }}<span v-if="monitorStore.selectedTarget?.port">:{{ monitorStore.selectedTarget?.port }}</span>
-                  · Interval {{ monitorStore.selectedTarget?.polling_interval || 60 }}s
+                  · {{ localeStore.t('dashboard.intervalLabel') }} {{ monitorStore.selectedTarget?.polling_interval || 60 }}s
                 </p>
               </div>
 
@@ -256,7 +258,7 @@ function applyCustomDateRange() {
                     "
                   >
                     <Calendar :size="12" />
-                    Custom
+                    {{ localeStore.t('dashboard.customRangeBtn') }}
                   </button>
                 </div>
               </div>
@@ -307,18 +309,18 @@ function applyCustomDateRange() {
           <div v-else-if="activeSection === 'servers'" class="space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h1 class="text-xl font-display font-bold text-obs-text">Linux Servers (SSH)</h1>
+                <h1 class="text-xl font-display font-bold text-obs-text">{{ localeStore.t('dashboard.serversTitle') }}</h1>
                 <p class="text-xs text-obs-text-muted mt-0.5">
-                  Daftar server yang dipantau secara agentless melalui SSH collector.
+                  {{ localeStore.t('dashboard.serversDesc') }}
                 </p>
               </div>
               <button @click="openCreateModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 obs-btn-primary text-xs self-start">
-                <Plus :size="14" /> Tambah Server
+                <Plus :size="14" /> {{ localeStore.t('dashboard.addServerBtn') }}
               </button>
             </div>
 
             <div v-if="serverTargets.length === 0" class="obs-card p-10 text-center text-xs font-mono text-obs-text-muted">
-              Belum ada target bertipe Server.
+              {{ localeStore.t('dashboard.emptyServers') }}
             </div>
             <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               <div
@@ -356,7 +358,7 @@ function applyCustomDateRange() {
                     @click="inspectTargetFromList(srv.id)"
                     class="inline-flex items-center gap-1 text-electric hover:underline font-sans font-medium"
                   >
-                    Lihat Telemetry <ArrowRight :size="13" />
+                    {{ localeStore.t('dashboard.viewTelemetry') }} <ArrowRight :size="13" />
                   </button>
                 </div>
               </div>
@@ -367,18 +369,18 @@ function applyCustomDateRange() {
           <div v-else-if="activeSection === 'websites'" class="space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h1 class="text-xl font-display font-bold text-obs-text">Websites &amp; REST APIs</h1>
+                <h1 class="text-xl font-display font-bold text-obs-text">{{ localeStore.t('dashboard.websitesTitle') }}</h1>
                 <p class="text-xs text-obs-text-muted mt-0.5">
-                  Daftar endpoint HTTP/HTTPS yang dipantau status code dan latency breakdown-nya.
+                  {{ localeStore.t('dashboard.websitesDesc') }}
                 </p>
               </div>
               <button @click="openCreateModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 obs-btn-primary text-xs self-start">
-                <Plus :size="14" /> Tambah Website / API
+                <Plus :size="14" /> {{ localeStore.t('dashboard.addWebsiteBtn') }}
               </button>
             </div>
 
             <div v-if="websiteApiTargets.length === 0" class="obs-card p-10 text-center text-xs font-mono text-obs-text-muted">
-              Belum ada target Website atau API.
+              {{ localeStore.t('dashboard.emptyWebsites') }}
             </div>
             <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               <div
@@ -416,7 +418,7 @@ function applyCustomDateRange() {
                     @click="inspectTargetFromList(site.id)"
                     class="inline-flex items-center gap-1 text-electric hover:underline font-sans font-medium"
                   >
-                    Lihat Analytics <ArrowRight :size="13" />
+                    {{ localeStore.t('dashboard.viewAnalytics') }} <ArrowRight :size="13" />
                   </button>
                 </div>
               </div>
@@ -427,10 +429,10 @@ function applyCustomDateRange() {
           <div v-else-if="activeSection === 'services'" class="space-y-6">
             <div>
               <h1 class="text-xl font-display font-bold text-obs-text">
-                Services &amp; Ports — {{ monitorStore.selectedTarget?.name }}
+                {{ localeStore.t('dashboard.servicesTitle') }} — {{ monitorStore.selectedTarget?.name }}
               </h1>
               <p class="text-xs text-obs-text-muted mt-0.5">
-                Hasil probe socket pada target yang sedang dipilih. Gunakan selector target di topbar untuk mengganti target.
+                {{ localeStore.t('dashboard.servicesDesc') }}
               </p>
             </div>
             <ServiceMatrix :portMatrix="portMatrix" />
@@ -440,10 +442,10 @@ function applyCustomDateRange() {
           <div v-else-if="activeSection === 'incidents'" class="space-y-6">
             <div>
               <h1 class="text-xl font-display font-bold text-obs-text">
-                Incident Center — {{ monitorStore.selectedTarget?.name }}
+                {{ localeStore.t('dashboard.incidentsTitle') }} — {{ monitorStore.selectedTarget?.name }}
               </h1>
               <p class="text-xs text-obs-text-muted mt-0.5">
-                Riwayat gangguan dan durasi downtime pada target yang sedang dipilih.
+                {{ localeStore.t('dashboard.incidentsDesc') }}
               </p>
             </div>
             <IncidentCard
@@ -462,30 +464,30 @@ function applyCustomDateRange() {
       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
     >
       <div class="obs-card bg-obs-elevated border-obs-border-strong w-full max-w-sm p-5 shadow-obs-lg">
-        <h3 class="text-sm font-display font-bold text-obs-text mb-1">Rentang Waktu Custom</h3>
-        <p class="text-xs text-obs-text-muted mb-4">Tentukan tanggal mulai dan selesai analitik</p>
+        <h3 class="text-sm font-display font-bold text-obs-text mb-1">{{ localeStore.t('dashboard.customModalTitle') }}</h3>
+        <p class="text-xs text-obs-text-muted mb-4">{{ localeStore.t('dashboard.customModalDesc') }}</p>
 
         <div class="space-y-3">
           <div>
-            <label class="block text-xs font-mono text-obs-text-secondary mb-1">Dari Tanggal</label>
+            <label class="block text-xs font-mono text-obs-text-secondary mb-1">{{ localeStore.t('dashboard.fromDate') }}</label>
             <input v-model="customFrom" type="date" class="w-full px-3 py-2 obs-input text-xs font-mono" />
           </div>
           <div>
-            <label class="block text-xs font-mono text-obs-text-secondary mb-1">Sampai Tanggal</label>
+            <label class="block text-xs font-mono text-obs-text-secondary mb-1">{{ localeStore.t('dashboard.toDate') }}</label>
             <input v-model="customTo" type="date" class="w-full px-3 py-2 obs-input text-xs font-mono" />
           </div>
         </div>
 
         <div class="flex items-center justify-end gap-2 mt-5">
           <button @click="isCustomDateModalOpen = false" class="px-3.5 py-1.5 obs-btn-secondary text-xs">
-            Batal
+            {{ localeStore.t('common.cancel') }}
           </button>
           <button
             @click="applyCustomDateRange"
             :disabled="!customFrom"
             class="px-4 py-1.5 obs-btn-primary text-xs disabled:opacity-50"
           >
-            Terapkan
+            {{ localeStore.t('dashboard.applyBtn') }}
           </button>
         </div>
       </div>

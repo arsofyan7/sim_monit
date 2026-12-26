@@ -16,6 +16,7 @@ import {
 import { useAuthStore } from '../stores/auth'
 import { useMonitorStore } from '../stores/monitor'
 import { useThemeStore } from '../stores/theme'
+import { useLocaleStore } from '../stores/locale'
 
 const props = defineProps({
   sectionTitle: { type: String, default: 'Overview' },
@@ -32,6 +33,7 @@ const emit = defineEmits([
 const authStore = useAuthStore()
 const monitorStore = useMonitorStore()
 const themeStore = useThemeStore()
+const localeStore = useLocaleStore()
 const router = useRouter()
 
 const dropdownOpen = ref(false)
@@ -51,10 +53,10 @@ const filteredTargets = computed(() => {
 
 const lastUpdatedText = computed(() => {
   const ts = monitorStore.stats?.last_updated || monitorStore.lastFetchedAt
-  if (!ts) return 'Belum ada data'
+  if (!ts) return localeStore.t('common.noData')
   const d = new Date(ts)
-  if (isNaN(d.getTime())) return 'Belum ada data'
-  return d.toLocaleTimeString('id-ID', {
+  if (isNaN(d.getTime())) return localeStore.t('common.noData')
+  return d.toLocaleTimeString(localeStore.dateLocale, {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -94,7 +96,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
       <button
         @click="emit('openMobileMenu')"
         class="lg:hidden p-2 rounded-control bg-obs-surface border border-obs-border text-obs-text-secondary hover:text-obs-text"
-        aria-label="Buka menu"
+        :aria-label="localeStore.t('nav.openMenu')"
       >
         <Menu :size="18" />
       </button>
@@ -122,7 +124,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
             }"
           ></span>
           <span class="font-medium text-obs-text max-w-[130px] sm:max-w-[200px] truncate">
-            {{ monitorStore.selectedTarget?.name || 'Pilih Target' }}
+            {{ monitorStore.selectedTarget?.name || localeStore.t('topbar.selectTarget') }}
           </span>
           <span class="hidden md:inline-block text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-obs-elevated text-obs-text-secondary border border-obs-border">
             {{ monitorStore.selectedTarget?.type }}
@@ -145,7 +147,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
               <input
                 v-model="targetSearch"
                 type="text"
-                placeholder="Cari target atau host..."
+                :placeholder="localeStore.t('topbar.searchTargetPlaceholder')"
                 class="w-full pl-8 pr-3 py-1.5 text-xs obs-input"
               />
             </div>
@@ -153,7 +155,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
 
           <div class="max-h-64 overflow-y-auto py-1">
             <div v-if="filteredTargets.length === 0" class="px-3 py-4 text-center text-xs text-obs-text-muted font-mono">
-              Target tidak ditemukan
+              {{ localeStore.t('topbar.targetNotFound') }}
             </div>
             <button
               v-for="t in filteredTargets"
@@ -192,14 +194,14 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
               class="flex-1 flex items-center justify-center gap-1 text-xs py-1.5 px-2 rounded-control bg-mint-soft text-mint border border-mint-border font-medium hover:brightness-110 transition"
             >
               <Plus :size="13" />
-              Tambah
+              {{ localeStore.t('topbar.addBtn') }}
             </button>
             <button
               @click="emit('openManageModal'); dropdownOpen = false"
               class="flex-1 flex items-center justify-center gap-1 text-xs py-1.5 px-2 rounded-control obs-btn-secondary font-medium"
             >
               <SlidersHorizontal :size="13" />
-              Kelola
+              {{ localeStore.t('topbar.manageBtn') }}
             </button>
           </div>
         </div>
@@ -212,7 +214,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
       <div
         v-if="monitorStore.selectedTarget"
         class="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-control bg-obs-surface border border-obs-border text-[11px] font-mono"
-        :title="monitorStore.isStale ? 'Pembaruan terakhir gagal (data mungkin tertinggal)' : 'Data tersinkronisasi'"
+        :title="monitorStore.isStale ? localeStore.t('topbar.syncStaleTitle') : localeStore.t('topbar.syncOkTitle')"
       >
         <span class="relative flex h-2 w-2">
           <span
@@ -234,8 +236,8 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
         v-if="monitorStore.selectedTarget"
         @click="handleManualRefresh"
         :disabled="monitorStore.refreshing"
-        title="Muat ulang data sekarang"
-        aria-label="Muat ulang data"
+        :title="localeStore.t('topbar.refreshTitle')"
+        :aria-label="localeStore.t('topbar.refreshAria')"
         class="p-2 rounded-control obs-btn-secondary text-obs-text-secondary hover:text-obs-text disabled:opacity-50"
       >
         <RefreshCw :size="15" :class="{ 'animate-spin text-electric': monitorStore.refreshing }" />
@@ -244,7 +246,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
       <!-- Telegram Alert Trigger -->
       <button
         @click="emit('openTelegramModal')"
-        title="Pengaturan Notifikasi Telegram"
+        :title="localeStore.t('topbar.telegramTitle')"
         class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-control text-xs font-medium bg-electric-soft text-electric border border-electric-border hover:brightness-110 transition"
       >
         <Send :size="14" />
@@ -252,15 +254,36 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
         <span
           v-if="telegramEnabled"
           class="w-1.5 h-1.5 rounded-full bg-mint"
-          title="Aktif"
+          :title="localeStore.t('nav.telegramActiveTitle')"
         ></span>
       </button>
+
+      <!-- Language Switcher (ID / EN) -->
+      <div
+        class="inline-flex rounded-control bg-obs-surface border border-obs-border p-0.5 text-[11px] font-mono"
+        :title="localeStore.t('topbar.langSwitchTitle')"
+      >
+        <button
+          @click="localeStore.setLocale('id')"
+          class="px-2 py-1 rounded-lg transition-colors font-semibold"
+          :class="localeStore.isId ? 'bg-electric-soft text-electric' : 'text-obs-text-muted hover:text-obs-text'"
+        >
+          ID
+        </button>
+        <button
+          @click="localeStore.setLocale('en')"
+          class="px-2 py-1 rounded-lg transition-colors font-semibold"
+          :class="localeStore.isEn ? 'bg-electric-soft text-electric' : 'text-obs-text-muted hover:text-obs-text'"
+        >
+          EN
+        </button>
+      </div>
 
       <!-- Theme Toggle -->
       <button
         @click="themeStore.toggleTheme"
-        :title="themeStore.isDark ? 'Ganti ke Light Mode' : 'Ganti ke Dark Mode'"
-        aria-label="Ganti tema tampilan"
+        :title="themeStore.isDark ? localeStore.t('topbar.themeToLight') : localeStore.t('topbar.themeToDark')"
+        :aria-label="localeStore.t('topbar.themeAria')"
         class="p-2 rounded-control obs-btn-secondary text-obs-text-secondary hover:text-obs-text"
       >
         <Sun v-if="themeStore.isDark" :size="15" />
@@ -282,8 +305,8 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
         </div>
         <button
           @click="handleLogout"
-          title="Keluar"
-          aria-label="Keluar dari aplikasi"
+          :title="localeStore.t('topbar.logoutTitle')"
+          :aria-label="localeStore.t('topbar.logoutAria')"
           class="p-1.5 rounded-control text-obs-text-secondary hover:text-coral hover:bg-coral-soft transition-colors"
         >
           <LogOut :size="15" />
