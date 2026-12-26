@@ -1,108 +1,226 @@
 <script setup>
+import { ref, computed } from 'vue'
+import { Network, Search, X } from 'lucide-vue-next'
+
 const props = defineProps({
   portMatrix: { type: Array, default: () => [] },
 })
 
+const searchQuery = ref('')
+const statusFilter = ref('all') // 'all', 'healthy', 'down'
+const selectedService = ref(null)
+
+function isHealthyStatus(status) {
+  return ['CONNECTED', 'LISTENING', 'RESOLVED'].includes(status)
+}
+
+function isDownStatus(status) {
+  return ['CLOSED', 'UNREACHABLE', 'TIMEOUT', 'ERROR'].includes(status)
+}
+
 function getStatusBadge(status) {
-  switch (status) {
-    case 'CONNECTED':
-    case 'LISTENING':
-    case 'RESOLVED':
-      return {
-        bg: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400',
-        dot: 'bg-emerald-500',
-        text: status,
-      }
-    case 'CLOSED':
-    case 'UNREACHABLE':
-      return {
-        bg: 'bg-rose-500/10 border-rose-500/20 text-rose-400',
-        dot: 'bg-rose-500',
-        text: status,
-      }
-    default:
-      return {
-        bg: 'bg-amber-500/10 border-amber-500/20 text-amber-400',
-        dot: 'bg-amber-500',
-        text: status || 'CHECKING',
-      }
+  if (isHealthyStatus(status)) {
+    return {
+      cls: 'bg-mint-soft border-mint-border text-mint',
+      dot: 'bg-mint',
+      text: status,
+    }
+  }
+  if (isDownStatus(status)) {
+    return {
+      cls: 'bg-coral-soft border-coral-border text-coral',
+      dot: 'bg-coral',
+      text: status,
+    }
+  }
+  return {
+    cls: 'bg-amberObs-soft border-amberObs-border text-amberObs',
+    dot: 'bg-amberObs',
+    text: status || 'UNKNOWN',
   }
 }
 
 function formatLatency(item) {
   const val = item?.latency_ms ?? item?.latency
   if (val != null && !isNaN(val) && val > 0) {
-    return val.toFixed(1) + ' ms'
+    return `${Number(val).toFixed(1)} ms`
   }
   return '--'
 }
+
+const filteredServices = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  return props.portMatrix.filter((item) => {
+    const matchesSearch =
+      !q ||
+      (item.name || '').toLowerCase().includes(q) ||
+      String(item.port || '').includes(q)
+
+    const matchesStatus =
+      statusFilter.value === 'all' ||
+      (statusFilter.value === 'healthy' && isHealthyStatus(item.status)) ||
+      (statusFilter.value === 'down' && isDownStatus(item.status))
+
+    return matchesSearch && matchesStatus
+  })
+})
 </script>
 
 <template>
-  <div class="glass-panel rounded-2xl p-5 border border-slate-800 shadow-xl flex flex-col h-full">
-    <div class="flex items-center justify-between border-b border-slate-800/80 pb-4 mb-4">
+  <section class="obs-card p-5 flex flex-col h-full">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-obs-border">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500/20 to-indigo-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shadow-sm">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
-            <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
-            <line x1="6" y1="6" x2="6.01" y2="6"></line>
-            <line x1="6" y1="18" x2="6.01" y2="18"></line>
-          </svg>
+        <div class="w-9 h-9 rounded-control bg-electric-soft border border-electric-border text-electric flex items-center justify-center shrink-0">
+          <Network :size="17" />
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h3 class="text-sm font-bold text-slate-100">Service & Port Health</h3>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
-              {{ portMatrix.length }} Ports
+            <h3 class="text-sm font-display font-bold text-obs-text">Service &amp; Port Health</h3>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-obs-bg text-obs-text-secondary border border-obs-border tabular-nums">
+              {{ portMatrix.length }}
             </span>
           </div>
-          <p class="text-xs text-slate-400 font-mono mt-0.5">
-            Pengecekan live port & service internal via socket probe agentless
+          <p class="text-xs text-obs-text-muted mt-0.5">
+            Status probe socket aktual per layanan &amp; port
           </p>
         </div>
       </div>
+
+      <!-- Filter Pills -->
+      <div v-if="portMatrix.length > 0" class="inline-flex rounded-control bg-obs-bg border border-obs-border p-0.5 text-[11px] font-mono self-start sm:self-auto">
+        <button
+          v-for="f in [
+            { id: 'all', label: 'Semua' },
+            { id: 'healthy', label: 'Healthy' },
+            { id: 'down', label: 'Bermasalah' },
+          ]"
+          :key="f.id"
+          @click="statusFilter = f.id"
+          class="px-2.5 py-1 rounded-lg transition-colors"
+          :class="
+            statusFilter === f.id
+              ? 'bg-obs-elevated text-obs-text font-semibold'
+              : 'text-obs-text-muted hover:text-obs-text'
+          "
+        >
+          {{ f.label }}
+        </button>
+      </div>
     </div>
 
-    <div class="flex-1 flex flex-col justify-center">
-      <div v-if="portMatrix.length === 0" class="py-10 text-center text-slate-500 font-mono text-xs">
+    <!-- Search -->
+    <div v-if="portMatrix.length > 0" class="mt-3 relative">
+      <Search :size="14" class="absolute left-3 top-1/2 -translate-y-1/2 text-obs-text-muted" />
+      <input
+        v-model="searchQuery"
+        type="text"
+        placeholder="Cari nama service atau nomor port..."
+        class="w-full pl-8 pr-3 py-1.5 text-xs obs-input font-mono"
+      />
+    </div>
+
+    <!-- Content -->
+    <div class="mt-3 flex-1 flex flex-col">
+      <div
+        v-if="portMatrix.length === 0"
+        class="flex-1 py-10 flex flex-col items-center justify-center text-center text-obs-text-muted text-xs font-mono"
+      >
         Tidak ada port matrix yang terdeteksi untuk target ini.
       </div>
 
-      <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
-        <div
-          v-for="(item, idx) in portMatrix"
-          :key="idx"
-          class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 hover:border-slate-700 transition flex flex-col justify-between group min-w-0 shadow-sm"
-        >
-          <div class="flex items-start justify-between gap-2 min-w-0">
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-semibold text-slate-200 group-hover:text-cyan-300 transition truncate" :title="item.name">
-                {{ item.name }}
-              </div>
-              <div class="text-[11px] font-mono text-slate-400 mt-0.5 truncate">
-                Port: {{ item.port }}
-              </div>
-            </div>
+      <div
+        v-else-if="filteredServices.length === 0"
+        class="flex-1 py-10 flex flex-col items-center justify-center text-center text-obs-text-muted text-xs font-mono"
+      >
+        Tidak ada service yang cocok dengan filter.
+      </div>
 
-            <!-- Status badge: shrink-0 and whitespace-nowrap to prevent overflowing outside card -->
-            <div
-              class="flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-mono font-semibold shrink-0 whitespace-nowrap"
-              :class="getStatusBadge(item.status).bg"
+      <div v-else class="overflow-x-auto max-h-[320px] overflow-y-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="sticky top-0 bg-obs-surface border-b border-obs-border text-[11px] font-mono uppercase text-obs-text-muted">
+            <tr>
+              <th class="py-2.5 pr-3 font-medium">Service</th>
+              <th class="py-2.5 px-2 font-medium">Port</th>
+              <th class="py-2.5 px-2 font-medium">Status</th>
+              <th class="py-2.5 pl-2 text-right font-medium">Latency</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-obs-border/70">
+            <tr
+              v-for="(item, idx) in filteredServices"
+              :key="idx"
+              @click="selectedService = item"
+              class="hover:bg-obs-elevated/60 cursor-pointer transition-colors"
             >
-              <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="getStatusBadge(item.status).dot"></span>
-              <span>{{ getStatusBadge(item.status).text }}</span>
-            </div>
-          </div>
-
-          <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400">
-            <span class="truncate">Latency:</span>
-            <span class="text-slate-300 font-medium shrink-0 ml-1">
-              {{ formatLatency(item) }}
-            </span>
-          </div>
-        </div>
+              <td class="py-2.5 pr-3 font-medium text-obs-text truncate max-w-[160px]" :title="item.name">
+                {{ item.name }}
+              </td>
+              <td class="py-2.5 px-2 font-mono text-obs-text-secondary tabular-nums">
+                {{ item.port }}
+              </td>
+              <td class="py-2.5 px-2">
+                <span
+                  class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-mono font-semibold whitespace-nowrap"
+                  :class="getStatusBadge(item.status).cls"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="getStatusBadge(item.status).dot"></span>
+                  {{ getStatusBadge(item.status).text }}
+                </span>
+              </td>
+              <td class="py-2.5 pl-2 text-right font-mono text-obs-text-secondary tabular-nums whitespace-nowrap">
+                {{ formatLatency(item) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
-  </div>
+
+    <!-- Service Detail Modal -->
+    <div
+      v-if="selectedService"
+      @click.self="selectedService = null"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
+    >
+      <div class="obs-card bg-obs-elevated border-obs-border-strong w-full max-w-md p-5 shadow-obs-lg">
+        <div class="flex items-center justify-between pb-3 border-b border-obs-border">
+          <div>
+            <h4 class="text-sm font-display font-bold text-obs-text">{{ selectedService.name }}</h4>
+            <p class="text-xs font-mono text-obs-text-muted">Detail Service Probe</p>
+          </div>
+          <button
+            @click="selectedService = null"
+            class="p-1.5 rounded-lg text-obs-text-secondary hover:text-obs-text hover:bg-obs-surface"
+            aria-label="Tutup detail"
+          >
+            <X :size="16" />
+          </button>
+        </div>
+
+        <dl class="mt-4 space-y-3 text-xs font-mono">
+          <div class="flex justify-between">
+            <dt class="text-obs-text-muted">Port</dt>
+            <dd class="text-obs-text font-semibold tabular-nums">{{ selectedService.port }}</dd>
+          </div>
+          <div class="flex justify-between items-center">
+            <dt class="text-obs-text-muted">Status Probe</dt>
+            <dd>
+              <span
+                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-semibold"
+                :class="getStatusBadge(selectedService.status).cls"
+              >
+                <span class="w-1.5 h-1.5 rounded-full" :class="getStatusBadge(selectedService.status).dot"></span>
+                {{ getStatusBadge(selectedService.status).text }}
+              </span>
+            </dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-obs-text-muted">Response Latency</dt>
+            <dd class="text-obs-text font-semibold tabular-nums">{{ formatLatency(selectedService) }}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
 </template>

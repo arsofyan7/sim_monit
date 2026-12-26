@@ -17,7 +17,10 @@ export const useMonitorStore = defineStore('monitor', () => {
   const stats = ref(null)
   const incidents = ref([])
   const loading = ref(false)
+  const refreshing = ref(false)
   const error = ref(null)
+  const lastFetchedAt = ref(null)
+  const isStale = ref(false)
 
   const selectedTarget = computed(() => {
     return targets.value.find((t) => t.id === selectedTargetId.value) || null
@@ -31,16 +34,17 @@ export const useMonitorStore = defineStore('monitor', () => {
       })
       if (!res.ok) throw new Error('Gagal mengambil daftar target')
       const data = await res.json()
-      targets.value = data
+      targets.value = Array.isArray(data) ? data : []
 
       // Auto-select first target if none selected or if previous target was deleted
-      if (data.length > 0) {
-        if (!selectedTargetId.value || !data.some((t) => t.id === selectedTargetId.value)) {
-          selectedTargetId.value = data[0].id
+      if (targets.value.length > 0) {
+        if (!selectedTargetId.value || !targets.value.some((t) => t.id === selectedTargetId.value)) {
+          selectedTargetId.value = targets.value[0].id
         }
       } else {
         selectedTargetId.value = null
       }
+      error.value = null
     } catch (err) {
       error.value = err.message
     }
@@ -60,10 +64,15 @@ export const useMonitorStore = defineStore('monitor', () => {
       const res = await fetch(url, {
         headers: { Authorization: `Bearer ${authStore.token}` },
       })
-      if (res.ok) {
+      if (res.ok && targetId === selectedTargetId.value) {
         stats.value = await res.json()
+        lastFetchedAt.value = new Date().toISOString()
+        isStale.value = false
+      } else if (!res.ok) {
+        isStale.value = true
       }
     } catch (err) {
+      isStale.value = true
       console.error('Error fetching stats:', err)
     }
   }
@@ -83,13 +92,19 @@ export const useMonitorStore = defineStore('monitor', () => {
       const res = await fetch(url, {
         headers: { Authorization: `Bearer ${authStore.token}` },
       })
-      if (res.ok) {
+      if (res.ok && targetId === selectedTargetId.value) {
         const result = await res.json()
         metricsData.value = result.data || []
         metricsScale.value = result.scale || 'Raw Data'
+        error.value = null
+        lastFetchedAt.value = new Date().toISOString()
+        isStale.value = false
+      } else if (!res.ok) {
+        isStale.value = true
       }
     } catch (err) {
-      error.value = err.message
+      isStale.value = true
+      if (!silent) error.value = err.message
     } finally {
       if (!silent) loading.value = false
     }
@@ -101,8 +116,9 @@ export const useMonitorStore = defineStore('monitor', () => {
       const res = await fetch(`/api/targets/${targetId}/incidents`, {
         headers: { Authorization: `Bearer ${authStore.token}` },
       })
-      if (res.ok) {
-        incidents.value = await res.json()
+      if (res.ok && targetId === selectedTargetId.value) {
+        const data = await res.json()
+        incidents.value = Array.isArray(data) ? data : []
       }
     } catch (err) {
       console.error('Error fetching incidents:', err)
@@ -110,13 +126,18 @@ export const useMonitorStore = defineStore('monitor', () => {
   }
 
   async function refreshAll(silent = false) {
-    await fetchTargets()
-    if (selectedTargetId.value) {
-      await Promise.all([
-        fetchTargetStats(selectedTargetId.value),
-        fetchMetrics(selectedTargetId.value, silent),
-        fetchTargetIncidents(selectedTargetId.value),
-      ])
+    refreshing.value = true
+    try {
+      await fetchTargets()
+      if (selectedTargetId.value) {
+        await Promise.all([
+          fetchTargetStats(selectedTargetId.value),
+          fetchMetrics(selectedTargetId.value, silent),
+          fetchTargetIncidents(selectedTargetId.value),
+        ])
+      }
+    } finally {
+      refreshing.value = false
     }
   }
 
@@ -171,6 +192,7 @@ export const useMonitorStore = defineStore('monitor', () => {
       selectedTargetId.value = null
       stats.value = null
       metricsData.value = []
+      incidents.value = []
     }
     return data
   }
@@ -198,8 +220,11 @@ export const useMonitorStore = defineStore('monitor', () => {
   }
 
   function selectTarget(id) {
+    if (id === selectedTargetId.value) return
     selectedTargetId.value = id
-    refreshAll()
+    stats.value = null
+    metricsData.value = []
+    incidents.value = []
   }
 
   return {
@@ -215,7 +240,10 @@ export const useMonitorStore = defineStore('monitor', () => {
     stats,
     incidents,
     loading,
+    refreshing,
     error,
+    lastFetchedAt,
+    isStale,
     fetchTargets,
     fetchTargetStats,
     fetchMetrics,

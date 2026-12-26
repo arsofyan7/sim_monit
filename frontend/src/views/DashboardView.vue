@@ -1,8 +1,13 @@
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { Calendar, Plus, Server, Globe, ArrowRight } from 'lucide-vue-next'
 import { useMonitorStore } from '../stores/monitor'
-import Navbar from '../components/Navbar.vue'
+import { useAuthStore } from '../stores/auth'
+import SidebarNavigation from '../components/SidebarNavigation.vue'
+import Topbar from '../components/Topbar.vue'
+import StatusBanner from '../components/StatusBanner.vue'
 import StatCard from '../components/StatCard.vue'
+import InfrastructurePulse from '../components/InfrastructurePulse.vue'
 import ChartArea from '../components/ChartArea.vue'
 import ServiceMatrix from '../components/ServiceMatrix.vue'
 import IncidentCard from '../components/IncidentCard.vue'
@@ -11,16 +16,46 @@ import ManageTargetsModal from '../components/ManageTargetsModal.vue'
 import TelegramAlertModal from '../components/TelegramAlertModal.vue'
 
 const monitorStore = useMonitorStore()
+const authStore = useAuthStore()
 
+// Navigation & Layout State
+const activeSection = ref('overview') // 'overview', 'servers', 'websites', 'services', 'incidents'
+const sidebarCollapsed = ref(false)
+const mobileSidebarOpen = ref(false)
+const telegramEnabled = ref(false)
+
+// Modals
 const isCreateModalOpen = ref(false)
 const isManageModalOpen = ref(false)
 const isTelegramModalOpen = ref(false)
 const targetToEdit = ref(null)
 
-// Custom Date Range Picker Modal state
+// Custom Date Range Picker Modal
 const isCustomDateModalOpen = ref(false)
 const customFrom = ref('')
 const customTo = ref('')
+
+const sectionTitles = {
+  overview: 'Overview',
+  servers: 'Servers',
+  websites: 'Websites & APIs',
+  services: 'Services & Ports',
+  incidents: 'Incidents',
+}
+
+const currentSectionTitle = computed(() => sectionTitles[activeSection.value] || 'Overview')
+
+const portMatrix = computed(() =>
+  monitorStore.stats?.port_matrix || monitorStore.stats?.portMatrix || []
+)
+
+const serverTargets = computed(() =>
+  monitorStore.targets.filter((t) => t.type === 'server')
+)
+
+const websiteApiTargets = computed(() =>
+  monitorStore.targets.filter((t) => t.type === 'website' || t.type === 'api')
+)
 
 let pollTimer = null
 
@@ -30,22 +65,37 @@ function restartPollTimer() {
     pollTimer = null
   }
 
-  // Gunakan polling_interval dari target aktif (fallback 60s, minimal 5s)
   const intervalSec = Math.max(monitorStore.selectedTarget?.polling_interval || 60, 5)
   const intervalMs = intervalSec * 1000
 
   pollTimer = setInterval(() => {
     if (monitorStore.selectedTargetId) {
       monitorStore.fetchTargetStats(monitorStore.selectedTargetId)
-      monitorStore.fetchMetrics(monitorStore.selectedTargetId, true) // silent background update
+      monitorStore.fetchMetrics(monitorStore.selectedTargetId, true)
       monitorStore.fetchTargetIncidents(monitorStore.selectedTargetId)
     }
   }, intervalMs)
 }
 
+async function checkTelegramStatus() {
+  if (!authStore.token) return
+  try {
+    const res = await fetch('/api/notifications/telegram', {
+      headers: { Authorization: `Bearer ${authStore.token}` },
+    })
+    if (res.ok) {
+      const data = await res.json()
+      telegramEnabled.value = !!data.telegram_enabled
+    }
+  } catch {
+    // Silent fail: do not block dashboard
+  }
+}
+
 onMounted(async () => {
   await monitorStore.refreshAll()
   restartPollTimer()
+  checkTelegramStatus()
 })
 
 onUnmounted(() => {
@@ -58,7 +108,7 @@ watch(
     if (newId) {
       if (newId !== oldId) {
         monitorStore.fetchTargetStats(newId)
-        monitorStore.fetchMetrics(newId, false) // Tampilkan loading saat user mengganti target
+        monitorStore.fetchMetrics(newId, false)
         monitorStore.fetchTargetIncidents(newId)
       }
       restartPollTimer()
@@ -75,6 +125,10 @@ watch(
   }
 )
 
+watch(isTelegramModalOpen, (open) => {
+  if (!open) checkTelegramStatus()
+})
+
 function openCreateModal() {
   targetToEdit.value = null
   isCreateModalOpen.value = true
@@ -90,6 +144,11 @@ function openManageModal() {
   isManageModalOpen.value = true
 }
 
+function inspectTargetFromList(targetId) {
+  monitorStore.selectTarget(targetId)
+  activeSection.value = 'overview'
+}
+
 function applyCustomDateRange() {
   if (customFrom.value) {
     monitorStore.customDateFrom = customFrom.value
@@ -101,170 +160,338 @@ function applyCustomDateRange() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-dark-950 flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
-    <!-- Top Navigation Bar -->
-    <Navbar
-      :onOpenCreateModal="openCreateModal"
-      :onOpenManageModal="openManageModal"
-      :onOpenTelegramModal="() => (isTelegramModalOpen = true)"
+  <div class="min-h-screen bg-obs-bg text-obs-text flex">
+    <!-- Left Sidebar -->
+    <SidebarNavigation
+      :activeSection="activeSection"
+      :collapsed="sidebarCollapsed"
+      :mobileOpen="mobileSidebarOpen"
+      :telegramEnabled="telegramEnabled"
+      @selectSection="(s) => (activeSection = s)"
+      @toggleCollapse="sidebarCollapsed = !sidebarCollapsed"
+      @closeMobile="mobileSidebarOpen = false"
+      @openManageTargets="openManageModal"
+      @openTelegramModal="isTelegramModalOpen = true"
     />
 
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      <!-- STATE 1: Empty State (Belum ada target) -->
-      <div
-        v-if="monitorStore.targets.length === 0 && !monitorStore.loading"
-        class="glass-panel rounded-3xl p-12 text-center max-w-2xl mx-auto my-12 border border-slate-800"
-      >
-        <div class="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 mx-auto flex items-center justify-center mb-4">
-          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <rect width="20" height="8" x="2" y="2" rx="2" ry="2"></rect>
-            <rect width="20" height="8" x="2" y="14" rx="2" ry="2"></rect>
-            <line x1="6" x2="6.01" y1="6" y2="6"></line>
-            <line x1="6" x2="6.01" y1="18" y2="18"></line>
-          </svg>
-        </div>
+    <!-- Right Content Shell -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <Topbar
+        :sectionTitle="currentSectionTitle"
+        :telegramEnabled="telegramEnabled"
+        @openMobileMenu="mobileSidebarOpen = true"
+        @openCreateModal="openCreateModal"
+        @openManageModal="openManageModal"
+        @openTelegramModal="isTelegramModalOpen = true"
+      />
 
-        <h2 class="text-xl font-bold text-white mb-2">
-          Belum ada server atau service yang dipantau
-        </h2>
-        <p class="text-xs text-slate-400 font-mono max-w-md mx-auto mb-6">
-          Tambahkan server Linux (SSH), website, REST API endpoint, atau database Anda untuk mulai memantau metrik performa secara agentless.
-        </p>
-
-        <button
-          @click="openCreateModal"
-          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-dark-950 font-bold text-xs tracking-wider transition shadow-lg shadow-cyan-500/25"
+      <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <!-- Empty State: No Targets Configured -->
+        <div
+          v-if="monitorStore.targets.length === 0 && !monitorStore.loading"
+          class="obs-card p-10 sm:p-12 text-center max-w-xl mx-auto my-12"
         >
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          + Tambah Target Monitoring
-        </button>
-      </div>
+          <div class="w-14 h-14 rounded-panel bg-mint-soft border border-mint-border text-mint mx-auto flex items-center justify-center mb-4">
+            <Server :size="26" />
+          </div>
+          <h2 class="text-lg font-display font-bold text-obs-text mb-2">
+            Belum ada target yang dipantau
+          </h2>
+          <p class="text-xs sm:text-sm text-obs-text-secondary max-w-md mx-auto mb-6 leading-relaxed">
+            Tambahkan server Linux (SSH), website, REST API endpoint, atau database untuk mulai memantau availability dan performa secara agentless.
+          </p>
+          <button
+            @click="openCreateModal"
+            class="inline-flex items-center gap-2 px-5 py-2.5 obs-btn-primary text-xs sm:text-sm"
+          >
+            <Plus :size="16" />
+            Tambah Target Monitoring
+          </button>
+        </div>
 
-      <!-- STATE 2: Active Monitoring State -->
-      <div v-else class="space-y-6">
-        <!-- Control Header: Title & Time-Range Pill Selector -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-3">
-              <h1 class="text-xl font-black tracking-tight text-white flex items-center gap-2">
-                {{ monitorStore.selectedTarget?.name || 'Overview' }}
+        <!-- Active Content -->
+        <template v-else>
+          <!-- SECTION: OVERVIEW -->
+          <div v-if="activeSection === 'overview'" class="space-y-6">
+            <!-- Page Header -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <h1 class="text-xl sm:text-2xl font-display font-bold tracking-tight text-obs-text truncate">
+                    {{ monitorStore.selectedTarget?.name || 'Infrastructure Overview' }}
+                  </h1>
+                  <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-obs-surface text-obs-text-secondary border border-obs-border uppercase">
+                    {{ monitorStore.selectedTarget?.type }}
+                  </span>
+                </div>
+                <p class="text-xs font-mono text-obs-text-muted mt-1 truncate">
+                  {{ monitorStore.selectedTarget?.host }}<span v-if="monitorStore.selectedTarget?.port">:{{ monitorStore.selectedTarget?.port }}</span>
+                  · Interval {{ monitorStore.selectedTarget?.polling_interval || 60 }}s
+                </p>
+              </div>
+
+              <!-- Time Range Selector -->
+              <div class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+                <div class="inline-flex rounded-control bg-obs-surface border border-obs-border p-1 text-xs font-mono shrink-0">
+                  <button
+                    v-for="range in ['1h', '24h', '7d', 'mtd', 'ytd']"
+                    :key="range"
+                    @click="monitorStore.setTimeRange(range)"
+                    class="px-3 py-1 rounded-lg uppercase transition-colors font-medium"
+                    :class="
+                      monitorStore.selectedTimeRange === range
+                        ? 'bg-electric-soft text-electric border border-electric-border'
+                        : 'text-obs-text-secondary hover:text-obs-text border border-transparent'
+                    "
+                  >
+                    {{ range }}
+                  </button>
+                  <button
+                    @click="isCustomDateModalOpen = true"
+                    class="px-3 py-1 rounded-lg uppercase transition-colors font-medium flex items-center gap-1.5"
+                    :class="
+                      monitorStore.selectedTimeRange === 'custom'
+                        ? 'bg-electric-soft text-electric border border-electric-border'
+                        : 'text-obs-text-secondary hover:text-obs-text border border-transparent'
+                    "
+                  >
+                    <Calendar :size="12" />
+                    Custom
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Primary Status Banner -->
+            <StatusBanner
+              :target="monitorStore.selectedTarget"
+              :stats="monitorStore.stats"
+              :incidents="monitorStore.incidents"
+            />
+
+            <!-- KPI Cards -->
+            <StatCard
+              :stats="monitorStore.stats"
+              :target="monitorStore.selectedTarget"
+            />
+
+            <!-- Resource & Latency Charts -->
+            <ChartArea
+              :target="monitorStore.selectedTarget"
+              :metrics="monitorStore.metricsData"
+              :scale="monitorStore.metricsScale"
+              :loading="monitorStore.loading"
+              :error="monitorStore.error"
+              v-model:chartMode="monitorStore.chartMode"
+            />
+
+            <!-- Service & Port Health (50%) + Incident Log (50%) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+              <ServiceMatrix :portMatrix="portMatrix" />
+              <IncidentCard
+                :incidents="monitorStore.incidents"
+                :target="monitorStore.selectedTarget"
+              />
+            </div>
+
+            <!-- Infrastructure Pulse -->
+            <InfrastructurePulse
+              :targets="monitorStore.targets"
+              :selectedTargetId="monitorStore.selectedTargetId"
+              :portMatrix="portMatrix"
+              @selectTarget="(id) => monitorStore.selectTarget(id)"
+            />
+          </div>
+
+          <!-- SECTION: SERVERS -->
+          <div v-else-if="activeSection === 'servers'" class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h1 class="text-xl font-display font-bold text-obs-text">Linux Servers (SSH)</h1>
+                <p class="text-xs text-obs-text-muted mt-0.5">
+                  Daftar server yang dipantau secara agentless melalui SSH collector.
+                </p>
+              </div>
+              <button @click="openCreateModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 obs-btn-primary text-xs self-start">
+                <Plus :size="14" /> Tambah Server
+              </button>
+            </div>
+
+            <div v-if="serverTargets.length === 0" class="obs-card p-10 text-center text-xs font-mono text-obs-text-muted">
+              Belum ada target bertipe Server.
+            </div>
+            <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div
+                v-for="srv in serverTargets"
+                :key="srv.id"
+                class="obs-card p-5 flex flex-col justify-between gap-4"
+              >
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-control bg-obs-elevated border border-obs-border flex items-center justify-center text-electric shrink-0">
+                      <Server :size="17" />
+                    </div>
+                    <div class="min-w-0">
+                      <h3 class="text-sm font-semibold text-obs-text truncate">{{ srv.name }}</h3>
+                      <p class="text-xs font-mono text-obs-text-muted truncate">{{ srv.host }}:{{ srv.port || 22 }}</p>
+                    </div>
+                  </div>
+                  <span
+                    class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border shrink-0"
+                    :class="
+                      srv.status === 'ONLINE'
+                        ? 'bg-mint-soft text-mint border-mint-border'
+                        : srv.status === 'OFFLINE'
+                        ? 'bg-coral-soft text-coral border-coral-border'
+                        : 'bg-amberObs-soft text-amberObs border-amberObs-border'
+                    "
+                  >
+                    {{ srv.status || 'PENDING' }}
+                  </span>
+                </div>
+
+                <div class="flex items-center justify-between pt-3 border-t border-obs-border text-xs font-mono">
+                  <span class="text-obs-text-muted">Polling: {{ srv.polling_interval }}s</span>
+                  <button
+                    @click="inspectTargetFromList(srv.id)"
+                    class="inline-flex items-center gap-1 text-electric hover:underline font-sans font-medium"
+                  >
+                    Lihat Telemetry <ArrowRight :size="13" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION: WEBSITES & APIS -->
+          <div v-else-if="activeSection === 'websites'" class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h1 class="text-xl font-display font-bold text-obs-text">Websites &amp; REST APIs</h1>
+                <p class="text-xs text-obs-text-muted mt-0.5">
+                  Daftar endpoint HTTP/HTTPS yang dipantau status code dan latency breakdown-nya.
+                </p>
+              </div>
+              <button @click="openCreateModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 obs-btn-primary text-xs self-start">
+                <Plus :size="14" /> Tambah Website / API
+              </button>
+            </div>
+
+            <div v-if="websiteApiTargets.length === 0" class="obs-card p-10 text-center text-xs font-mono text-obs-text-muted">
+              Belum ada target Website atau API.
+            </div>
+            <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div
+                v-for="site in websiteApiTargets"
+                :key="site.id"
+                class="obs-card p-5 flex flex-col justify-between gap-4"
+              >
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-control bg-obs-elevated border border-obs-border flex items-center justify-center text-mint shrink-0">
+                      <Globe :size="17" />
+                    </div>
+                    <div class="min-w-0">
+                      <h3 class="text-sm font-semibold text-obs-text truncate">{{ site.name }}</h3>
+                      <p class="text-xs font-mono text-obs-text-muted truncate">{{ site.host }}</p>
+                    </div>
+                  </div>
+                  <span
+                    class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border shrink-0"
+                    :class="
+                      site.status === 'ONLINE'
+                        ? 'bg-mint-soft text-mint border-mint-border'
+                        : site.status === 'OFFLINE'
+                        ? 'bg-coral-soft text-coral border-coral-border'
+                        : 'bg-amberObs-soft text-amberObs border-amberObs-border'
+                    "
+                  >
+                    {{ site.status || 'PENDING' }}
+                  </span>
+                </div>
+
+                <div class="flex items-center justify-between pt-3 border-t border-obs-border text-xs font-mono">
+                  <span class="text-obs-text-muted uppercase">{{ site.type }} · {{ site.polling_interval }}s</span>
+                  <button
+                    @click="inspectTargetFromList(site.id)"
+                    class="inline-flex items-center gap-1 text-electric hover:underline font-sans font-medium"
+                  >
+                    Lihat Analytics <ArrowRight :size="13" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION: SERVICES & PORTS -->
+          <div v-else-if="activeSection === 'services'" class="space-y-6">
+            <div>
+              <h1 class="text-xl font-display font-bold text-obs-text">
+                Services &amp; Ports — {{ monitorStore.selectedTarget?.name }}
               </h1>
-              <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 uppercase">
-                {{ monitorStore.selectedTarget?.type }}
-              </span>
+              <p class="text-xs text-obs-text-muted mt-0.5">
+                Hasil probe socket pada target yang sedang dipilih. Gunakan selector target di topbar untuk mengganti target.
+              </p>
             </div>
-            <p class="text-xs text-slate-400 font-mono mt-0.5 truncate">
-              Endpoint: {{ monitorStore.selectedTarget?.host }}
-              <span v-if="monitorStore.selectedTarget?.port">:{{ monitorStore.selectedTarget?.port }}</span>
-              • Polling: {{ monitorStore.selectedTarget?.polling_interval }}s
-            </p>
+            <ServiceMatrix :portMatrix="portMatrix" />
           </div>
 
-          <!-- Time-Range Pills Filter & Custom Picker -->
-          <div class="flex items-center gap-2">
-            <div class="inline-flex rounded-xl bg-slate-900 border border-slate-800 p-1 text-xs font-mono">
-              <button
-                v-for="range in ['1h', '24h', '7d', 'mtd', 'ytd']"
-                :key="range"
-                @click="monitorStore.setTimeRange(range)"
-                class="px-3 py-1 rounded-lg uppercase transition-all font-semibold"
-                :class="monitorStore.selectedTimeRange === range ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm' : 'text-slate-400 hover:text-slate-200'"
-              >
-                {{ range }}
-              </button>
-
-              <button
-                @click="isCustomDateModalOpen = true"
-                class="px-3 py-1 rounded-lg uppercase transition-all font-semibold flex items-center gap-1"
-                :class="monitorStore.selectedTimeRange === 'custom' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30' : 'text-slate-400 hover:text-slate-200'"
-              >
-                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                  <line x1="16" y1="2" x2="16" y2="6"></line>
-                  <line x1="8" y1="2" x2="8" y2="6"></line>
-                  <line x1="3" y1="10" x2="21" y2="10"></line>
-                </svg>
-                Custom
-              </button>
+          <!-- SECTION: INCIDENTS -->
+          <div v-else-if="activeSection === 'incidents'" class="space-y-6">
+            <div>
+              <h1 class="text-xl font-display font-bold text-obs-text">
+                Incident Center — {{ monitorStore.selectedTarget?.name }}
+              </h1>
+              <p class="text-xs text-obs-text-muted mt-0.5">
+                Riwayat gangguan dan durasi downtime pada target yang sedang dipilih.
+              </p>
             </div>
+            <IncidentCard
+              :incidents="monitorStore.incidents"
+              :target="monitorStore.selectedTarget"
+            />
           </div>
-        </div>
+        </template>
+      </main>
+    </div>
 
-        <!-- Section 2: Top Stat Cards Bar -->
-        <StatCard
-          :stats="monitorStore.stats"
-          :target="monitorStore.selectedTarget"
-        />
-
-        <!-- Section 3: Main Analytics Chart Area -->
-        <ChartArea
-          :target="monitorStore.selectedTarget"
-          :metrics="monitorStore.metricsData"
-          :scale="monitorStore.metricsScale"
-          :loading="monitorStore.loading"
-          v-model:chartMode="monitorStore.chartMode"
-        />
-
-        <!-- Section 4: Service Health Matrix (50%) & Incident Log Card (50%) -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-          <ServiceMatrix
-            :portMatrix="monitorStore.stats?.port_matrix || monitorStore.stats?.portMatrix || []"
-          />
-          <IncidentCard
-            :incidents="monitorStore.incidents"
-            :target="monitorStore.selectedTarget"
-          />
-        </div>
-      </div>
-    </main>
-
-    <!-- Custom Date Range Picker Modal -->
-    <div v-if="isCustomDateModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-dark-950/80 backdrop-blur-md">
-      <div class="glass-panel w-full max-w-sm rounded-2xl p-5 border border-slate-800 shadow-2xl">
-        <h3 class="text-sm font-bold text-slate-100 mb-1">Pilih Rentang Waktu Custom</h3>
-        <p class="text-xs text-slate-400 font-mono mb-4">Tentukan tanggal mulai dan selesai analitik</p>
+    <!-- Custom Date Range Modal -->
+    <div
+      v-if="isCustomDateModalOpen"
+      @click.self="isCustomDateModalOpen = false"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
+    >
+      <div class="obs-card bg-obs-elevated border-obs-border-strong w-full max-w-sm p-5 shadow-obs-lg">
+        <h3 class="text-sm font-display font-bold text-obs-text mb-1">Rentang Waktu Custom</h3>
+        <p class="text-xs text-obs-text-muted mb-4">Tentukan tanggal mulai dan selesai analitik</p>
 
         <div class="space-y-3">
           <div>
-            <label class="block text-xs font-mono text-slate-400 mb-1">Dari Tanggal (From)</label>
-            <input
-              v-model="customFrom"
-              type="date"
-              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
-            />
+            <label class="block text-xs font-mono text-obs-text-secondary mb-1">Dari Tanggal</label>
+            <input v-model="customFrom" type="date" class="w-full px-3 py-2 obs-input text-xs font-mono" />
           </div>
           <div>
-            <label class="block text-xs font-mono text-slate-400 mb-1">Sampai Tanggal (To)</label>
-            <input
-              v-model="customTo"
-              type="date"
-              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
-            />
+            <label class="block text-xs font-mono text-obs-text-secondary mb-1">Sampai Tanggal</label>
+            <input v-model="customTo" type="date" class="w-full px-3 py-2 obs-input text-xs font-mono" />
           </div>
         </div>
 
         <div class="flex items-center justify-end gap-2 mt-5">
-          <button
-            @click="isCustomDateModalOpen = false"
-            class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium"
-          >
+          <button @click="isCustomDateModalOpen = false" class="px-3.5 py-1.5 obs-btn-secondary text-xs">
             Batal
           </button>
           <button
             @click="applyCustomDateRange"
             :disabled="!customFrom"
-            class="px-4 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-dark-950 font-bold text-xs disabled:opacity-50"
+            class="px-4 py-1.5 obs-btn-primary text-xs disabled:opacity-50"
           >
-            Terapkan Filter
+            Terapkan
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Modals -->
+    <!-- Existing Modals -->
     <TargetModal
       :isOpen="isCreateModalOpen"
       :targetToEdit="targetToEdit"

@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch, reactive } from 'vue'
+import { X, Activity } from 'lucide-vue-next'
 import { useMonitorStore } from '../stores/monitor'
 
 const props = defineProps({
@@ -18,7 +19,7 @@ const errorMessage = ref('')
 
 const form = reactive({
   name: '',
-  type: 'website', // server, website, api, database
+  type: 'website',
   host: '',
   port: 443,
   polling_interval: 60,
@@ -35,7 +36,6 @@ const form = reactive({
   },
 })
 
-// Header key-value pairs for API type
 const headerList = ref([{ key: '', value: '' }])
 
 watch(
@@ -138,8 +138,7 @@ async function handleTestConnection() {
   errorMessage.value = ''
   isTesting.value = true
 
-  const headersObj = buildHeadersObject()
-  form.config.headers = headersObj
+  form.config.headers = buildHeadersObject()
 
   try {
     const payload = {
@@ -165,8 +164,7 @@ async function handleSubmit() {
   errorMessage.value = ''
   isSubmitting.value = true
 
-  const headersObj = buildHeadersObject()
-  form.config.headers = headersObj
+  form.config.headers = buildHeadersObject()
   if (form.type === 'website' || form.type === 'api') {
     form.config.url = form.host
   }
@@ -197,47 +195,50 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-dark-950/80 backdrop-blur-md">
-    <div class="glass-panel w-full max-w-2xl rounded-2xl p-6 border border-slate-700/80 shadow-2xl overflow-y-auto max-h-[90vh]">
+  <div
+    v-if="isOpen"
+    @click.self="emit('close')"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
+  >
+    <div class="obs-card bg-obs-surface border-obs-border-strong w-full max-w-2xl p-6 shadow-obs-lg overflow-y-auto max-h-[90vh]">
       <!-- Header -->
-      <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-5">
+      <div class="flex items-center justify-between border-b border-obs-border pb-4 mb-5">
         <div>
-          <h2 class="text-lg font-bold text-slate-100 flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
-            {{ targetToEdit ? 'Edit Target Monitoring' : 'Tambah Target Monitoring Baru' }}
+          <h2 class="text-base font-display font-bold text-obs-text flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-mint"></span>
+            {{ targetToEdit ? 'Edit Target Monitoring' : 'Tambah Target Monitoring' }}
           </h2>
-          <p class="text-xs text-slate-400 font-mono mt-0.5">
+          <p class="text-xs font-mono text-obs-text-muted mt-0.5">
             Konfigurasi parameter agentless polling collector
           </p>
         </div>
-        <button @click="emit('close')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+        <button
+          @click="emit('close')"
+          class="p-1.5 rounded-lg text-obs-text-secondary hover:text-obs-text hover:bg-obs-elevated"
+          aria-label="Tutup modal"
+        >
+          <X :size="18" />
         </button>
       </div>
 
       <form @submit.prevent="handleSubmit" class="space-y-4">
-        <!-- Error Alert -->
-        <div v-if="errorMessage" class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-mono">
+        <div v-if="errorMessage" class="p-3 rounded-control bg-coral-soft border border-coral-border text-coral text-xs font-mono">
           {{ errorMessage }}
         </div>
 
-        <!-- Target Name -->
         <div>
-          <label class="block text-xs font-mono uppercase text-slate-400 mb-1">Nama Target</label>
+          <label class="block text-xs font-mono uppercase text-obs-text-secondary mb-1">Nama Target</label>
           <input
             v-model="form.name"
             required
             type="text"
             placeholder="misal: Server DB Prod / Web Portal"
-            class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-sm focus:border-cyan-500 focus:outline-none"
+            class="w-full px-3.5 py-2 obs-input text-sm"
           />
         </div>
 
-        <!-- Target Type Selector (Pills) -->
         <div>
-          <label class="block text-xs font-mono uppercase text-slate-400 mb-1.5">Tipe Target</label>
+          <label class="block text-xs font-mono uppercase text-obs-text-secondary mb-1.5">Tipe Target</label>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button
               type="button"
@@ -249,19 +250,22 @@ async function handleSubmit() {
               ]"
               :key="t.id"
               @click="handleTypeChange(t.id)"
-              class="p-2.5 rounded-xl border text-left transition-all"
-              :class="form.type === t.id ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-300' : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700'"
+              class="p-2.5 rounded-control border text-left transition-colors"
+              :class="
+                form.type === t.id
+                  ? 'bg-electric-soft border-electric-border text-electric'
+                  : 'bg-obs-bg border-obs-border text-obs-text-secondary hover:border-obs-border-strong'
+              "
             >
-              <div class="text-xs font-bold">{{ t.label }}</div>
-              <div class="text-[10px] font-mono text-slate-500">{{ t.sub }}</div>
+              <div class="text-xs font-semibold">{{ t.label }}</div>
+              <div class="text-[10px] font-mono text-obs-text-muted">{{ t.sub }}</div>
             </button>
           </div>
         </div>
 
-        <!-- Host / IP & Port -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="sm:col-span-2">
-            <label class="block text-xs font-mono uppercase text-slate-400 mb-1">
+            <label class="block text-xs font-mono uppercase text-obs-text-secondary mb-1">
               {{ form.type === 'website' || form.type === 'api' ? 'URL Target' : 'Host / IP Address' }}
             </label>
             <input
@@ -269,71 +273,53 @@ async function handleSubmit() {
               required
               type="text"
               :placeholder="form.type === 'website' ? 'https://example.com' : '192.168.1.50'"
-              class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-sm focus:border-cyan-500 focus:outline-none font-mono"
+              class="w-full px-3.5 py-2 obs-input text-sm font-mono"
             />
           </div>
           <div>
-            <label class="block text-xs font-mono uppercase text-slate-400 mb-1">Port</label>
+            <label class="block text-xs font-mono uppercase text-obs-text-secondary mb-1">Port</label>
             <input
               v-model="form.port"
               type="number"
-              class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-sm focus:border-cyan-500 focus:outline-none font-mono"
+              class="w-full px-3.5 py-2 obs-input text-sm font-mono tabular-nums"
             />
           </div>
         </div>
 
-        <!-- Config Fields for Server (SSH) -->
-        <div v-if="form.type === 'server'" class="p-3.5 rounded-xl bg-slate-900/50 border border-slate-800 space-y-3">
-          <div class="text-xs font-mono text-cyan-400 font-semibold uppercase">Kredensial SSH (Agentless)</div>
+        <!-- SSH Config -->
+        <div v-if="form.type === 'server'" class="p-4 rounded-panel bg-obs-bg border border-obs-border space-y-3">
+          <div class="text-xs font-mono text-electric font-semibold uppercase">Kredensial SSH (Agentless)</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Username SSH</label>
-              <input
-                v-model="form.config.username"
-                type="text"
-                placeholder="root"
-                class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
-              />
+              <label class="block text-xs text-obs-text-secondary mb-1">Username SSH</label>
+              <input v-model="form.config.username" type="text" placeholder="root" class="w-full px-3 py-1.5 obs-input text-sm font-mono" />
             </div>
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Password SSH</label>
-              <input
-                v-model="form.config.password"
-                type="password"
-                placeholder="••••••••"
-                class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
-              />
+              <label class="block text-xs text-obs-text-secondary mb-1">Password SSH</label>
+              <input v-model="form.config.password" type="password" placeholder="••••••••" class="w-full px-3 py-1.5 obs-input text-sm font-mono" />
             </div>
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">SSH Private Key (Opsional)</label>
+            <label class="block text-xs text-obs-text-secondary mb-1">SSH Private Key (Opsional)</label>
             <textarea
               v-model="form.config.private_key"
               rows="2"
               placeholder="-----BEGIN OPENSSH PRIVATE KEY-----..."
-              class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
+              class="w-full px-3 py-1.5 obs-input text-xs font-mono"
             ></textarea>
           </div>
         </div>
 
-        <!-- Config Fields for Website / API -->
-        <div v-if="form.type === 'website' || form.type === 'api'" class="p-3.5 rounded-xl bg-slate-900/50 border border-slate-800 space-y-3">
+        <!-- Website / API Config -->
+        <div v-if="form.type === 'website' || form.type === 'api'" class="p-4 rounded-panel bg-obs-bg border border-obs-border space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Expected Status Code</label>
-              <input
-                v-model="form.config.expected_status_code"
-                type="number"
-                placeholder="200"
-                class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
-              />
+              <label class="block text-xs text-obs-text-secondary mb-1">Expected Status Code</label>
+              <input v-model="form.config.expected_status_code" type="number" placeholder="200" class="w-full px-3 py-1.5 obs-input text-sm font-mono" />
             </div>
             <div v-if="form.type === 'api'">
-              <label class="block text-xs text-slate-400 mb-1">HTTP Method</label>
-              <select
-                v-model="form.config.method"
-                class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
-              >
+              <label class="block text-xs text-obs-text-secondary mb-1">HTTP Method</label>
+              <select v-model="form.config.method" class="w-full px-3 py-1.5 obs-input text-sm font-mono">
                 <option value="GET">GET</option>
                 <option value="POST">POST</option>
                 <option value="PUT">PUT</option>
@@ -342,91 +328,79 @@ async function handleSubmit() {
             </div>
           </div>
 
-          <!-- API Headers builder -->
           <div v-if="form.type === 'api'">
             <div class="flex items-center justify-between mb-1.5">
-              <label class="text-xs text-slate-400">Request Headers</label>
-              <button @click="addHeader" type="button" class="text-[11px] text-cyan-400 hover:underline">
+              <label class="text-xs text-obs-text-secondary">Request Headers</label>
+              <button @click="addHeader" type="button" class="text-[11px] text-electric hover:underline font-mono">
                 + Tambah Header
               </button>
             </div>
             <div v-for="(h, idx) in headerList" :key="idx" class="flex gap-2 mb-2">
-              <input
-                v-model="h.key"
-                type="text"
-                placeholder="Key (e.g. Authorization)"
-                class="w-1/2 px-2.5 py-1 text-xs rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-mono"
-              />
-              <input
-                v-model="h.value"
-                type="text"
-                placeholder="Value (e.g. Bearer token)"
-                class="w-1/2 px-2.5 py-1 text-xs rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-mono"
-              />
-              <button @click="removeHeader(idx)" type="button" class="p-1 text-slate-500 hover:text-rose-400">
-                &times;
-              </button>
+              <input v-model="h.key" type="text" placeholder="Key (e.g. Authorization)" class="w-1/2 px-2.5 py-1 text-xs obs-input font-mono" />
+              <input v-model="h.value" type="text" placeholder="Value (e.g. Bearer token)" class="w-1/2 px-2.5 py-1 text-xs obs-input font-mono" />
+              <button @click="removeHeader(idx)" type="button" class="px-2 text-obs-text-muted hover:text-coral">&times;</button>
             </div>
           </div>
         </div>
 
         <!-- Polling Interval -->
         <div>
-          <label class="block text-xs font-mono uppercase text-slate-400 mb-1.5">Polling Interval</label>
+          <label class="block text-xs font-mono uppercase text-obs-text-secondary mb-1.5">Polling Interval</label>
           <div class="grid grid-cols-4 gap-2">
             <button
               type="button"
               v-for="sec in [10, 30, 60, 300]"
               :key="sec"
               @click="form.polling_interval = sec"
-              class="py-2 rounded-xl border text-center font-mono text-xs font-medium transition"
-              :class="form.polling_interval === sec ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-300' : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700'"
+              class="py-2 rounded-control border text-center font-mono text-xs font-medium transition-colors"
+              :class="
+                form.polling_interval === sec
+                  ? 'bg-electric-soft border-electric-border text-electric'
+                  : 'bg-obs-bg border-obs-border text-obs-text-secondary hover:border-obs-border-strong'
+              "
             >
               {{ sec < 60 ? `${sec} detik` : `${sec / 60} menit` }}
             </button>
           </div>
         </div>
 
-        <!-- Test Connection Result Box -->
-        <div v-if="testResult" class="p-3 rounded-xl border text-xs font-mono" :class="testResult.success ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-rose-500/10 border-rose-500/30 text-rose-400'">
-          <div class="font-bold flex items-center justify-between">
-            <span>{{ testResult.success ? 'Test Berhasil!' : 'Test Gagal' }}</span>
+        <!-- Test Result -->
+        <div
+          v-if="testResult"
+          class="p-3 rounded-control border text-xs font-mono"
+          :class="
+            testResult.success
+              ? 'bg-mint-soft border-mint-border text-mint'
+              : 'bg-coral-soft border-coral-border text-coral'
+          "
+        >
+          <div class="font-semibold flex items-center justify-between">
+            <span>{{ testResult.success ? 'Test Berhasil' : 'Test Gagal' }}</span>
             <span v-if="testResult.latency_ms > 0">{{ testResult.latency_ms.toFixed(1) }} ms</span>
           </div>
-          <div class="text-[11px] mt-0.5 text-slate-300">{{ testResult.message }}</div>
+          <div class="text-[11px] mt-0.5 text-obs-text">{{ testResult.message }}</div>
         </div>
 
-        <!-- Action Buttons -->
-        <div class="flex items-center justify-between pt-4 border-t border-slate-800">
-          <!-- Test Connection Button -->
+        <!-- Footer Actions -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-obs-border">
           <button
             @click="handleTestConnection"
             type="button"
             :disabled="isTesting || !form.host"
-            class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono transition disabled:opacity-50"
+            class="flex items-center justify-center gap-2 px-3.5 py-2 obs-btn-secondary text-xs font-mono disabled:opacity-50"
           >
-            <svg v-if="isTesting" class="animate-spin h-3.5 w-3.5 text-cyan-400" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            <svg v-else class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-            </svg>
+            <Activity :size="14" class="text-electric" :class="{ 'animate-spin': isTesting }" />
             {{ isTesting ? 'Testing...' : 'Test Connection' }}
           </button>
 
-          <div class="flex items-center gap-2">
-            <button
-              @click="emit('close')"
-              type="button"
-              class="px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-xs font-medium transition"
-            >
+          <div class="flex items-center justify-end gap-2">
+            <button @click="emit('close')" type="button" class="px-4 py-2 obs-btn-secondary text-xs">
               Batal
             </button>
             <button
               type="submit"
               :disabled="isSubmitting"
-              class="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-dark-950 font-bold text-xs transition shadow-lg shadow-cyan-500/20 disabled:opacity-50"
+              class="px-5 py-2 obs-btn-primary text-xs disabled:opacity-50"
             >
               {{ isSubmitting ? 'Menyimpan...' : 'Simpan Target' }}
             </button>
